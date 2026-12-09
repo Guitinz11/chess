@@ -12,6 +12,8 @@ import { useSettings } from "@/store/settings";
 import { EvalBar } from "./EvalBar";
 import { ReviewPanel } from "./ReviewPanel";
 import { Board } from "./Board";
+import { LocalClockView } from "./Clock";
+import { TimeControlPicker } from "./TimeControlPicker";
 import { GameOverModal } from "./GameOverModal";
 import { ImportDialog } from "./ImportDialog";
 import { Button, Modal } from "./Modal";
@@ -42,6 +44,8 @@ export function ChessApp() {
   const showGameOver = useGame((s) => s.showGameOver);
   const drawOffer = useGame((s) => s.drawOffer);
   const meta = useGame((s) => s.meta);
+  const clock = useGame((s) => s.clock);
+  const localTimeControl = useSettings((s) => s.localTimeControl);
   const { setName, newGame, resign, offerDraw, respondDraw, exportPgn, hydrate } = useGame.getState();
 
   const autoRotate = useSettings((s) => s.autoRotate);
@@ -72,9 +76,16 @@ export function ChessApp() {
   const adv = (c: Color) => (c === "w" ? material.diff : -material.diff);
 
   const startNew = () => {
-    newGame();
+    newGame(undefined, localTimeControl);
     setDialog(null);
   };
+
+  // Relógio local: confere a queda de bandeira enquanto um relógio corre.
+  useEffect(() => {
+    if (!clock?.running) return;
+    const id = setInterval(() => useGame.getState().checkLocalFlag(), 100);
+    return () => clearInterval(id);
+  }, [clock]);
 
 
   if (!mounted) {
@@ -90,6 +101,7 @@ export function ChessApp() {
       advantage={adv(c)}
       active={!outcome && turn === c}
       pieceSet={pieceSet}
+      clock={clock ? <LocalClockView color={c} /> : undefined}
     />
   );
 
@@ -118,7 +130,7 @@ export function ChessApp() {
           onOpenSettings={() => setDialog("settings")}
           onOpenImport={() => setDialog("import")}
           onResign={() => setDialog("resign")}
-          onNewGame={() => (history.length && !outcome ? setDialog("newgame") : startNew())}
+          onNewGame={() => setDialog("newgame")}
           onOfferDraw={() => offerDraw(turn)}
           onFlip={() => setSettings({ manualFlip: !manualFlip })}
         />
@@ -149,7 +161,13 @@ export function ChessApp() {
 
       {dialog === "newgame" && (
         <Modal title="Nova partida" onClose={() => setDialog(null)} width="max-w-sm">
-          <p className="mb-4 text-sm text-[#c3c2c1]">A partida em andamento será descartada. Continuar?</p>
+          <div className="mb-4 flex flex-col gap-2">
+            <span className="text-sm text-[#c3c2c1]">Controle de tempo</span>
+            <TimeControlPicker value={localTimeControl} onChange={(tc) => setSettings({ localTimeControl: tc })} />
+          </div>
+          {history.length > 0 && !outcome && (
+            <p className="mb-4 text-sm text-[#f0c868]">A partida em andamento será descartada.</p>
+          )}
           <div className="flex justify-end gap-2">
             <Button onClick={() => setDialog(null)}>Cancelar</Button>
             <Button variant="primary" onClick={startNew}>
@@ -175,7 +193,11 @@ export function ChessApp() {
       )}
 
       {showGameOver && outcome && (
-        <GameOverModal onNewGame={startNew} onExport={() => downloadPgn(exportPgn(), meta.date)} onReview={openReview} />
+        <GameOverModal
+          onNewGame={() => {
+            useGame.getState().closeGameOver();
+            setDialog("newgame");
+          }} onExport={() => downloadPgn(exportPgn(), meta.date)} onReview={openReview} />
       )}
     </main>
   );

@@ -125,7 +125,9 @@ export function MovePanel({ onOpenReview, onOpenSettings, onOpenImport, onResign
 
   const live = viewPly === history.length;
   const turn = game.turn();
-  const status = outcome
+  const status = outcome?.reason === "aborted"
+    ? "Partida abortada"
+    : outcome
     ? `${outcome.result === "1/2-1/2" ? "Empate" : `${names[outcome.winner!] || (outcome.winner === "w" ? "Brancas" : "Pretas")} venceu`} ${REASON_TEXT[outcome.reason]}`
     : `Vez das ${turn === "w" ? "brancas" : "pretas"}${game.inCheck() ? " — xeque!" : ""}`;
 

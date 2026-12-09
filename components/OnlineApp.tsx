@@ -8,7 +8,7 @@ import { useGameSounds } from "@/hooks/useGameSounds";
 import { useKeyboardNav } from "@/hooks/useKeyboardNav";
 import { useReviewOverlay } from "@/hooks/useReviewOverlay";
 import { useSound } from "@/hooks/useSound";
-import { MAX_NAME_LENGTH, ROOM_CODE_RE, TimeControl, timeControlTag } from "@/shared/protocol";
+import { ADD_TIME_MS, MAX_NAME_LENGTH, ROOM_CODE_RE, TimeControl, timeControlTag } from "@/shared/protocol";
 import { useGame } from "@/store/game";
 import { savedName, tokenFor, useOnline } from "@/store/online";
 import { useReview } from "@/store/review";
@@ -57,6 +57,17 @@ function downloadPgn(text: string, date: string) {
   a.download = `partida-online-${date.replace(/\./g, "-")}.pgn`;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+/** Contagem até a partida ser abortada por falta do 1º lance. */
+function AbortCountdown({ ms, at }: { ms: number; at: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, []);
+  const left = Math.max(0, Math.ceil((ms - (now - at)) / 1000));
+  return <>{left}</>;
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -110,6 +121,7 @@ export function OnlineApp({ code: rawCode }: { code: string }) {
   const notifyId = useOnline((s) => s.notifyId);
   const lost = useOnline((s) => s.lost);
   const online = useOnline.getState();
+  const clockAt = useOnline((s) => s.clockAt);
 
   const game = useGame((s) => s.game);
   const history = useGame((s) => s.history);
@@ -172,6 +184,25 @@ export function OnlineApp({ code: rawCode }: { code: string }) {
 
   // Sair da página: desconecta (o adversário vê "offline").
   useEffect(() => () => useOnline.getState().leave(), []);
+
+  // Aviso no título da aba quando é a sua vez e a aba está em segundo plano.
+  const myTurnNow = !!room && room.status === "playing" && room.you.color === game.turn();
+  useEffect(() => {
+    const base = "Xadrez — Sala online";
+    const update = () => {
+      document.title = myTurnNow && document.hidden ? "♟ Sua vez! — Xadrez" : base;
+    };
+    update();
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      document.removeEventListener("visibilitychange", update);
+      document.title = base;
+    };
+  }, [myTurnNow]);
+  // Sua vez com a aba escondida: toca o aviso também.
+  useEffect(() => {
+    if (myTurnNow && typeof document !== "undefined" && document.hidden && history.length > 0) play("notify");
+  }, [myTurnNow, history.length, play]);
 
   const viewFen = viewPly === 0 ? game.startFen() : history[viewPly - 1]?.after ?? game.fen();
   const material = useMemo(() => materialInfo(new Game(viewFen).board(), new Game(game.startFen()).board()), [viewFen, game]);
@@ -304,7 +335,18 @@ export function OnlineApp({ code: rawCode }: { code: string }) {
     <div className="grid grid-cols-2 gap-2 rounded-md bg-[#21201d] p-2 sm:grid-cols-3">
       {!spectator && playing && (
         <>
-          <Button onClick={() => setDialog("resign")}>⚑ Desistir</Button>
+          {room.canAbort ? (
+            <Button onClick={() => online.abort()} title="Encerrar sem resultado (antes dos primeiros lances)">
+              ✕ Abortar
+            </Button>
+          ) : (
+            <Button onClick={() => setDialog("resign")}>⚑ Desistir</Button>
+          )}
+          {room.timeControl && (
+            <Button onClick={() => online.addTime()} title={`Dar ${ADD_TIME_MS / 1000} segundos ao adversário`}>
+              +{ADD_TIME_MS / 1000} s
+            </Button>
+          )}
           <Button
             onClick={() => online.offerDraw()}
             disabled={!room.canOfferDraw}
@@ -391,6 +433,12 @@ export function OnlineApp({ code: rawCode }: { code: string }) {
               </span>
               <span>{room.spectators > 0 ? `${room.spectators} assistindo` : ""}</span>
             </div>
+            {playing && room.abortIn !== null && (
+              <div className="rounded-md bg-[#3c3a37] px-3 py-2 text-xs text-[#f0c868]" data-testid="abort-countdown">
+                {turn === me ? "Faça seu 1º lance" : "Aguardando o 1º lance do adversário"}: a partida é abortada em{" "}
+                <AbortCountdown key={clockAt} ms={room.abortIn} at={clockAt} /> s.
+              </div>
+            )}
             {incomingDraw && (
               <div className="flex flex-wrap items-center gap-2 rounded-md bg-[#3c3a37] px-3 py-2 text-sm" data-testid="draw-offer">
                 <span className="flex-1">{oppInfo?.name} oferece empate.</span>

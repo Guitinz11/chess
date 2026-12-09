@@ -6,6 +6,7 @@ import { BoardTheme, DEFAULT_THEME, THEMES } from "@/lib/themes";
 
 import type { PieceSet } from "@/lib/pieceSets";
 import type { AnalysisLevel } from "@/lib/analysis/constants";
+import type { TimeControl } from "@/shared/protocol";
 export type { PieceSet };
 
 export type AnimSpeed = "fast" | "normal" | "slow";
@@ -28,6 +29,8 @@ export interface Settings {
   analysisLevel: AnalysisLevel;
   /** Mostrar lances com letras em português (R, D, T, B, C). O PGN continua em inglês. */
   ptNotation: boolean;
+  /** Controle de tempo das partidas locais (null = sem relógio). */
+  localTimeControl: TimeControl | null;
 }
 
 interface SettingsStore extends Settings {
@@ -50,6 +53,7 @@ const defaults: Settings = {
   manualFlip: false,
   analysisLevel: "normal",
   ptNotation: true,
+  localTimeControl: null,
 };
 
 export const useSettings = create<SettingsStore>()(

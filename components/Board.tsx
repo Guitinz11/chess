@@ -13,6 +13,57 @@ import { PromotionDialog } from "./PromotionDialog";
 
 const FILES = "abcdefgh";
 const MARK_DEFAULT = "#EB6150";
+const PREMOVE_COLOR = "rgba(214, 64, 64, 0.55)";
+
+/**
+ * Casas de destino possíveis para um pré-lance: o movimento "geométrico" da peça, ignorando bloqueios
+ * (a posição ainda vai mudar com o lance do adversário). O lance só vale se for legal quando chegar a vez.
+ */
+function premoveTargets(sq: string, type: PieceType, color: Color): string[] {
+  const f = fileIdx(sq);
+  const r = rankIdx(sq);
+  const out: string[] = [];
+  const add = (df: number, dr: number) => {
+    const nf = f + df;
+    const nr = r + dr;
+    if (nf >= 0 && nf < 8 && nr >= 0 && nr < 8) out.push(FILES[nf] + (nr + 1));
+  };
+  const rays = (dirs: number[][]) => {
+    for (const [df, dr] of dirs) for (let k = 1; k < 8; k++) add(df * k, dr * k);
+  };
+  const ORTHO = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const DIAG = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+  switch (type) {
+    case "n":
+      for (const [df, dr] of [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]]) add(df, dr);
+      break;
+    case "b":
+      rays(DIAG);
+      break;
+    case "r":
+      rays(ORTHO);
+      break;
+    case "q":
+      rays([...ORTHO, ...DIAG]);
+      break;
+    case "k":
+      for (const [df, dr] of [...ORTHO, ...DIAG]) add(df, dr);
+      if (sq === (color === "w" ? "e1" : "e8")) {
+        add(2, 0);
+        add(-2, 0);
+      }
+      break;
+    case "p": {
+      const dir = color === "w" ? 1 : -1;
+      add(0, dir);
+      if (r === (color === "w" ? 1 : 6)) add(0, 2 * dir);
+      add(1, dir);
+      add(-1, dir);
+      break;
+    }
+  }
+  return out;
+}
 
 interface DragState {
   from: string;
@@ -118,6 +169,8 @@ export function Board({ orientation, sandbox, extraArrows, badge }: BoardProps) 
   const mode = useGame((s) => s.mode);
   const onlineColor = useGame((s) => s.onlineColor);
   const onlineCanMove = useGame((s) => s.onlineCanMove);
+  const premove = useGame((s) => s.premove);
+  const setPremove = useGame((s) => s.setPremove);
 
   const pieceSet = useSettings((s) => s.pieceSet);
   const showCoords = useSettings((s) => s.showCoords);
@@ -133,6 +186,11 @@ export function Board({ orientation, sandbox, extraArrows, badge }: BoardProps) 
   const canPlay = sandbox
     ? !sandbox.locked
     : live && !outcome && (mode === "local" || (onlineCanMove && onlineColor === game.turn()));
+  // Pré-lance: online, na vez do adversário, você prepara o próximo lance.
+  const premoveMode =
+    !sandbox && mode === "online" && live && !outcome && onlineCanMove && !!onlineColor && onlineColor !== game.turn();
+  const interactive = canPlay || premoveMode;
+  const moverColor: Color = premoveMode ? onlineColor! : playGame.turn();
   const viewFen = sandbox ? sandbox.game.fen() : viewPly === 0 ? game.startFen() : history[viewPly - 1].after;
   const view = useMemo(() => new Game(viewFen), [viewFen]);
   const board = useMemo(() => view.board(), [view]);
@@ -157,7 +215,12 @@ export function Board({ orientation, sandbox, extraArrows, badge }: BoardProps) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [selected, canPlay, playGame, rev, sandbox?.rev],
   );
-  const targetSet = useMemo(() => new Set(targets.map((m) => m.to)), [targets]);
+  const preTargets = useMemo(() => {
+    if (!premoveMode || !selected) return [];
+    const p = board[7 - rankIdx(selected)][fileIdx(selected)];
+    return p && p.color === moverColor ? premoveTargets(selected, p.type, p.color) : [];
+  }, [premoveMode, selected, board, moverColor]);
+  const targetSet = useMemo(() => new Set(premoveMode ? preTargets : targets.map((m) => m.to)), [targets, preTargets, premoveMode]);
 
   // Qualquer mudança de posição limpa seleção e promoção pendente.
   useEffect(() => {
@@ -222,6 +285,15 @@ export function Board({ orientation, sandbox, extraArrows, badge }: BoardProps) 
   const pieceOn = (sq: string) => board[7 - rankIdx(sq)][fileIdx(sq)];
 
   const tryMove = (from: string, to: string, viaDrag: boolean): boolean => {
+    if (premoveMode) {
+      if (!preTargets.includes(to)) return false;
+      const p = pieceOn(from);
+      const lastRank = moverColor === "w" ? "8" : "1";
+      // Pré-lance de promoção vira dama automaticamente.
+      setPremove({ from, to, promotion: p?.type === "p" && to[1] === lastRank ? "q" : undefined });
+      setSelected(null);
+      return true;
+    }
     const candidates = targets.filter((m) => m.from === from && m.to === to);
     if (!candidates.length) return false;
     if (candidates.some((m) => m.promotion)) {
@@ -239,6 +311,7 @@ export function Board({ orientation, sandbox, extraArrows, badge }: BoardProps) 
     if (!sq) return;
 
     if (e.button === 2) {
+      if (premove) setPremove(null);
       rightRef.current = {
         from: sq,
         color: modifierColor(e, theme.arrow),
@@ -251,14 +324,20 @@ export function Board({ orientation, sandbox, extraArrows, badge }: BoardProps) 
     // Clique esquerdo limpa setas e marcações.
     if (arrows.length) setArrows([]);
     if (Object.keys(marks).length) setMarks({});
-    if (!canPlay) return;
+    if (!interactive) return;
+    // Clique com pré-lance marcado: cancela.
+    if (premoveMode && premove) {
+      setPremove(null);
+      setSelected(null);
+      return;
+    }
 
     if (selected && selected !== sq && targetSet.has(sq)) {
       tryMove(selected, sq, false);
       return;
     }
     const piece = pieceOn(sq);
-    if (piece && piece.color === playGame.turn()) {
+    if (piece && piece.color === moverColor) {
       e.currentTarget.setPointerCapture(e.pointerId);
       pressRef.current = { from: sq, x: e.clientX, y: e.clientY, wasSelected: selected === sq, moved: false };
       setSelected(sq);
@@ -348,15 +427,16 @@ export function Board({ orientation, sandbox, extraArrows, badge }: BoardProps) 
       const light = (file + rank) % 2 === 1;
       const piece = board[row][file];
       const isLast = highlights && lastMove && (lastMove.from === sq || lastMove.to === sq);
-      const isSelected = selected === sq && canPlay;
+      const isSelected = selected === sq && interactive;
+      const isPremove = !sandbox && !!premove && (premove.from === sq || premove.to === sq);
       const isTarget = targetSet.has(sq);
-      const isCapture = isTarget && (!!piece || targets.some((m) => m.to === sq && m.flags.enPassant));
+      const isCapture = isTarget && !premoveMode && (!!piece || targets.some((m) => m.to === sq && m.flags.enPassant));
       const isHover = dragging && drag?.over === sq && drag.from !== sq;
       const mark = marks[sq];
       const slideAnim = piece ? animFor(sq) : undefined;
       const fadeIn = anim?.fadeIn === sq;
       const fadeOut = anim?.fadeOut?.sq === sq ? anim.fadeOut : undefined;
-      const canGrab = canPlay && piece && piece.color === playGame.turn();
+      const canGrab = interactive && piece && piece.color === moverColor;
 
       squares.push(
         <div
@@ -366,6 +446,7 @@ export function Board({ orientation, sandbox, extraArrows, badge }: BoardProps) 
           style={{ backgroundColor: light ? theme.light : theme.dark }}
         >
           {(isLast || isSelected) && <div className="absolute inset-0" style={{ backgroundColor: theme.lastMove }} />}
+          {isPremove && <div className="absolute inset-0" style={{ backgroundColor: PREMOVE_COLOR }} data-testid="premove" />}
           {mark && <div className="absolute inset-0" style={{ backgroundColor: mark, opacity: 0.8 }} />}
           {checkSquare === sq && highlights && (
             <div

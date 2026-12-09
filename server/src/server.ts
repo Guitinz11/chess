@@ -41,8 +41,20 @@ export interface ChessServerOptions {
   /** Chat: rajada e mensagens por segundo. */
   chatBurst?: number;
   chatPerSecond?: number;
-  /** Usar X-Forwarded-For para o IP (atrás de proxy/túnel). */
-  trustProxy?: boolean;
+  /**
+   * Atrás de proxy/túnel: quantos proxies confiáveis acrescentam IPs no fim do X-Forwarded-For.
+   * O IP do cliente é o N-ésimo a partir da direita (os da esquerda podem ser forjados). 0 = ignora o cabeçalho.
+   */
+  trustProxy?: boolean | number;
+  /**
+   * Cabeçalho com o IP do cliente que o proxy sobrescreve (não dá para forjar), ex.: "cf-connecting-ip" no Render.
+   * Tem prioridade sobre o X-Forwarded-For.
+   */
+  clientIpHeader?: string;
+  /** Intervalo da medição de latência (ms). */
+  pingIntervalMs?: number;
+  /** Prazo para o 1º lance antes de abortar (só com relógio). */
+  abortMs?: number;
   /** Atende as demais requisições HTTP (ex.: o Next.js, quando site e servidor rodam juntos). */
   requestHandler?: (req: IncomingMessage, res: ServerResponse) => void;
 }
@@ -52,6 +64,8 @@ type IoSocket = Socket<ClientToServerEvents, ServerToClientEvents, Record<string
 interface SocketData {
   code?: string;
   color?: Color | null;
+  /** Latência estimada (ida, ms), medida pelo servidor com sys:ping. */
+  lag: number;
   events: TokenBucket;
   chat: TokenBucket;
   ip: string;
@@ -77,7 +91,10 @@ export function createChessServer(options: ChessServerOptions = {}): ChessServer
     eventsPerSecond: 10,
     chatBurst: 5,
     chatPerSecond: 0.5,
-    trustProxy: false,
+    trustProxy: false as boolean | number,
+    clientIpHeader: "",
+    pingIntervalMs: 5_000,
+    abortMs: undefined as number | undefined,
     ...options,
   };
 
@@ -144,10 +161,22 @@ export function createChessServer(options: ChessServerOptions = {}): ChessServer
   };
 
   const clientIp = (socket: IoSocket): string => {
-    if (opts.trustProxy) {
-      const fwd = socket.handshake.headers["x-forwarded-for"];
-      const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(",")[0]?.trim();
-      if (first) return first;
+    const headers = socket.handshake.headers;
+    if (opts.clientIpHeader) {
+      const v = headers[opts.clientIpHeader.toLowerCase()];
+      const ip = (Array.isArray(v) ? v[0] : v)?.trim();
+      if (ip) return ip;
+    }
+    const hops = opts.trustProxy === true ? 1 : Number(opts.trustProxy) || 0;
+    if (hops > 0) {
+      const fwd = headers["x-forwarded-for"];
+      const list = (Array.isArray(fwd) ? fwd.join(",") : fwd ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      // Cada proxy confiável acrescenta o IP de quem falou com ele: o cliente real é o N-ésimo da direita.
+      const ip = list[list.length - hops];
+      if (ip) return ip;
     }
     return socket.handshake.address || "desconhecido";
   };
@@ -157,6 +186,20 @@ export function createChessServer(options: ChessServerOptions = {}): ChessServer
     socket.data.events = new TokenBucket(opts.eventBurst, opts.eventsPerSecond);
     socket.data.chat = new TokenBucket(opts.chatBurst, opts.chatPerSecond);
     socket.data.ip = clientIp(socket);
+    socket.data.lag = 0;
+
+    // Mede a latência periodicamente (média móvel da metade do tempo de ida e volta).
+    const measure = () => {
+      const t0 = Date.now();
+      socket.timeout(4000).emit("sys:ping", (err: unknown) => {
+        if (err) return;
+        const oneWay = (Date.now() - t0) / 2;
+        socket.data.lag = socket.data.lag ? socket.data.lag * 0.7 + oneWay * 0.3 : oneWay;
+      });
+    };
+    measure();
+    const pingTimer = setInterval(measure, opts.pingIntervalMs);
+    socket.on("disconnect", () => clearInterval(pingTimer));
 
     /** Limite de taxa geral para todos os eventos. */
     const limited = (): boolean => {
@@ -181,7 +224,7 @@ export function createChessServer(options: ChessServerOptions = {}): ChessServer
       leaveCurrent(socket);
       const choice = parseColorChoice(p.color);
       const color: Color = choice === "random" ? (randomInt(2) ? "w" : "b") : choice;
-      const room = new Room(newCode(), socket.data.ip, tc, { abandonMs: opts.abandonMs, onFlag });
+      const room = new Room(newCode(), socket.data.ip, tc, { abandonMs: opts.abandonMs, abortMs: opts.abortMs, onFlag });
       rooms.set(room.code, room);
       const seat = room.sit(color, sanitizeName(p.name), socket.id);
       attach(socket, room, color);
@@ -243,7 +286,7 @@ export function createChessServer(options: ChessServerOptions = {}): ChessServer
         socket.emit("game:illegal", { reason: color ? "Lance mal formado." : "Espectadores não podem jogar.", fen: room.game.fen() });
         return;
       }
-      const r = room.move(color, move);
+      const r = room.move(color, move, socket.data.lag);
       if (!r.ok) {
         socket.emit("game:illegal", { reason: r.error, fen: room.game.fen() });
         if (room.result) {
@@ -278,6 +321,8 @@ export function createChessServer(options: ChessServerOptions = {}): ChessServer
     };
 
     socket.on("game:resign", simple((room, color) => room.resign(color)));
+    socket.on("game:abort", simple((room, color) => room.abort(color)));
+    socket.on("game:add-time", simple((room, color) => room.addTime(color)));
     socket.on(
       "game:draw-offer",
       simple(

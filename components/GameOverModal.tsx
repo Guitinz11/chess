@@ -20,7 +20,11 @@ export function GameOverModal({
   if (!outcome) return null;
 
   const title =
-    outcome.winner === null ? "Empate" : `${outcome.winner === "w" ? "Brancas" : "Pretas"} venceram`;
+    outcome.reason === "aborted"
+      ? "Partida abortada"
+      : outcome.winner === null
+        ? "Empate"
+        : `${outcome.winner === "w" ? "Brancas" : "Pretas"} venceram`;
   const winnerName = outcome.winner ? names[outcome.winner] : null;
 
   return (

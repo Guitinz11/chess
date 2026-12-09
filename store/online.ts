@@ -83,7 +83,7 @@ interface OnlineStore {
   joinedAs: JoinResult | null;
   state: RoomState | null;
   clock: ClockState | null;
-  /** performance.now() no recebimento do relógio (a contagem local parte daqui). */
+  /** Date.now() no recebimento do relógio (a contagem local parte daqui). */
   clockAt: number;
   chat: ChatMessage[];
   /** Mensagem curta para o usuário (erro do servidor, lance recusado). */
@@ -103,6 +103,8 @@ interface OnlineStore {
   offerRematch: () => void;
   respondRematch: (accept: boolean) => void;
   claim: (kind: "win" | "draw") => void;
+  abort: () => void;
+  addTime: () => void;
   sendChat: (text: string) => void;
   clearNotice: () => void;
 }
@@ -128,7 +130,7 @@ export const useOnline = create<OnlineStore>()((set, get) => {
     set({
       state: s,
       clock: s.clock,
-      clockAt: performance.now(),
+      clockAt: Date.now(),
       chat: s.chat,
       notifyId: get().notifyId + notify,
     });
@@ -160,7 +162,7 @@ export const useOnline = create<OnlineStore>()((set, get) => {
       set({ conn: get().code ? "reconnecting" : "failed" });
     });
     s.on("room:state", applyState);
-    s.on("clock:update", (c) => set({ clock: c, clockAt: performance.now() }));
+    s.on("clock:update", (c) => set({ clock: c, clockAt: Date.now() }));
     s.on("game:illegal", ({ reason }) => {
       notice(reason);
       // Desfaz o lance otimista: volta ao último estado do servidor.
@@ -172,7 +174,20 @@ export const useOnline = create<OnlineStore>()((set, get) => {
       if (m.from !== get().state?.you.color) set({ notifyId: get().notifyId + 1 });
     });
     s.on("error", ({ message }) => notice(message));
-    useGame.getState().setOnlineSender((m) => s.emit("game:move", { from: m.from, to: m.to, promotion: m.promotion as MovePayload["promotion"] }));
+    // Latência: o servidor mede o tempo de ida e volta; basta confirmar.
+    s.on("sys:ping", (ack) => {
+      if (typeof ack === "function") ack();
+    });
+    useGame.getState().setOnlineSender((m) => {
+      // Para o meu relógio na tela assim que jogo (o servidor confirma o tempo exato em seguida).
+      const { clock, clockAt, state } = get();
+      const me = state?.you.color;
+      if (clock && me && clock.running === me) {
+        const now = Date.now();
+        set({ clock: { ...clock, [me]: Math.max(0, clock[me] - (now - clockAt)), running: null }, clockAt: now });
+      }
+      s.emit("game:move", { from: m.from, to: m.to, promotion: m.promotion as MovePayload["promotion"] });
+    });
     return s;
   };
 
@@ -254,6 +269,8 @@ export const useOnline = create<OnlineStore>()((set, get) => {
     offerRematch: () => socket?.emit("game:rematch-offer"),
     respondRematch: (accept) => socket?.emit("game:rematch-response", { accept }),
     claim: (kind) => socket?.emit("game:claim", { kind }),
+    abort: () => socket?.emit("game:abort"),
+    addTime: () => socket?.emit("game:add-time"),
     sendChat: (text) => {
       const t = text.trim();
       if (t) socket?.emit("chat:send", { text: t });

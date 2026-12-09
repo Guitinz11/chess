@@ -36,6 +36,8 @@ Outros comandos:
 | `npm run start:server` | Servidor online sem recarga automática (produção) |
 | `npm run start:render` | Site + servidor online num processo só (deploy no Render) |
 
+O GitHub Actions (`.github/workflows/ci.yml`) roda tipos, testes e build a cada push na `main` e em pull requests.
+
 ### Variáveis de ambiente
 
 Copie `.env.example` para `.env.local` (frontend) e/ou defina as variáveis no ambiente do servidor.
@@ -45,7 +47,8 @@ Copie `.env.example` para `.env.local` (frontend) e/ou defina as variáveis no a
 | `NEXT_PUBLIC_SERVER_URL` | frontend | `http://<host da página>:4000` | URL do servidor Socket.IO. Lida no build: rode `npm run build` de novo ao mudar. |
 | `PORT` | servidor | `4000` | Porta do servidor |
 | `CORS_ORIGIN` | servidor | `*` | Origens permitidas, separadas por vírgula (ex.: `https://meu-xadrez.vercel.app`) |
-| `TRUST_PROXY` | servidor | `0` | `1` para usar o IP do `X-Forwarded-For` (atrás de túnel ou proxy) no limite de salas por IP |
+| `TRUST_PROXY` | servidor | `0` | Atrás de túnel ou proxy: quantos proxies confiáveis acrescentam IPs no fim do `X-Forwarded-For`. O IP do cliente é lido a partir da direita, porque os da esquerda podem ser forjados. |
+| `CLIENT_IP_HEADER` | servidor | — | Cabeçalho com o IP real que o proxy sobrescreve (ex.: `cf-connecting-ip` no Render). Tem prioridade sobre o `X-Forwarded-For`. |
 
 ## Estrutura
 
@@ -103,6 +106,11 @@ Decisão de projeto: a FEN registra a casa de en passant sempre após um avanço
   - O menu de contexto fica desativado sobre o tabuleiro.
   - Lances de cavalo usam seta em "L".
 
+### Relógio no modo local
+- Em **+ Nova**, escolha o controle de tempo: sem relógio, 3+0, 5+0, 10+0, 15+10 ou personalizado. A escolha fica salva para as próximas partidas.
+- O relógio começa depois do 1º lance das brancas e soma o incremento a cada lance. Quem estoura o tempo perde, exceto se o adversário não tiver material para dar mate: aí é empate.
+- **Desfazer** não devolve o tempo gasto. O relógio fica pausado enquanto a página está fechada.
+
 ### Painel lateral
 - Status da partida.
 - Tabela de lances (nº | brancas | pretas) com rolagem automática e destaque do lance atual.
@@ -136,9 +144,11 @@ Os códigos têm 6 caracteres (letras maiúsculas e números) e não usam O, 0, 
 - **O servidor é a autoridade.** Ele guarda a partida usando o mesmo motor de `shared/chess` e valida cada lance: se é a vez de quem jogou, se a peça é dela e se o lance é legal. Lances recusados voltam como `game:illegal`, e o cliente desfaz o lance otimista.
 - Mate, afogamento, empates automáticos, tempo esgotado, desistência e acordos são todos decididos no servidor.
 - Online, o tabuleiro fica fixo na sua cor (sem giro automático). **Inverter** continua disponível. Setas e marcações com o botão direito são só locais.
-- **Relógio:** o servidor é a referência e manda o tempo restante; o navegador só faz a contagem regressiva visual. O relógio começa depois do 1º lance das brancas. O incremento é somado a cada lance. Quem estoura o tempo perde, exceto se o adversário não tiver material para dar mate: aí é empate. Abaixo de 10 s o relógio fica vermelho.
-- **Ações:** desistir (com confirmação); oferecer empate, no máximo uma oferta a cada 5 lances por jogador; revanche ao fim da partida, com as cores trocadas; chat com texto puro (até 300 caracteres e com limite de frequência).
+- **Relógio:** o servidor é a referência e manda o tempo restante; o navegador só faz a contagem regressiva visual. O relógio começa depois do 1º lance das brancas. O incremento é somado a cada lance. Quem estoura o tempo perde, exceto se o adversário não tiver material para dar mate: aí é empate. Abaixo de 10 s o relógio fica vermelho. **Compensação de atraso:** o servidor mede a latência de cada jogador e não desconta do relógio até 0,5 s de atraso de rede por lance.
+- **Ações:** abortar a partida antes de cada lado fazer o 1º lance (sem resultado; com relógio, a partida também é abortada sozinha se o 1º lance não vier em 30 s); desistir (com confirmação); **+15 s**, que dá 15 segundos ao relógio do adversário; oferecer empate, no máximo uma oferta a cada 5 lances por jogador; revanche ao fim da partida, com as cores trocadas; chat com texto puro (até 300 caracteres e com limite de frequência).
 - **Reconexão:** ao entrar, o navegador recebe um token anônimo, guardado no `localStorage` junto com o código da sala. Ao recarregar a página ou cair a conexão, ele volta com a mesma cor e posição. Durante a queda aparece "Reconectando...".
+- **Pré-lance (premove):** na vez do adversário, arraste ou clique uma peça sua para marcar o próximo lance (casas em vermelho). Ele é jogado assim que a vez chegar, se for legal; senão é descartado. Um clique no tabuleiro ou o botão direito cancela. Promoção em pré-lance vira dama.
+- **Aviso de vez:** com a aba em segundo plano, o título vira "♟ Sua vez!" e toca um aviso.
 - **Abandono:** se o adversário ficar desconectado por mais de 60 s, aparecem os botões **Reivindicar vitória** e **Declarar empate**. Nada é decidido automaticamente.
 - Painel de lances, navegação pelo histórico (só leitura durante a partida), temas, peças e sons funcionam igual ao modo local. O PGN usa os nomes da sala, `Site "Online"`, o resultado real e `[TimeControl "300+0"]` quando há relógio. A **Revisão da Partida** fica liberada quando a partida acaba.
 - **Segurança:** toda entrada é validada no servidor: nomes com até 20 caracteres, sem caracteres de controle; códigos de sala; formato dos lances; controle de tempo. O servidor também limita salas abertas por IP e eventos por segundo por conexão. As salas ficam só em memória e são apagadas após 30 min sem atividade, então reiniciar o servidor encerra as salas abertas.
@@ -161,7 +171,7 @@ cloudflared tunnel --url http://localhost:4000   # gera https://xxxx.trycloudfla
 cloudflared tunnel --url http://localhost:3000   # gera https://yyyy.trycloudflare.com para o site
 ```
 
-Coloque a URL do servidor em `.env.local` (`NEXT_PUBLIC_SERVER_URL=https://xxxx.trycloudflare.com`). Rode `npm run build && npm start` para o frontend e `TRUST_PROXY=1 npm run start:server` para o servidor. Depois mande o link do site para o amigo. Com o [ngrok](https://ngrok.com/) o processo é o mesmo (`ngrok http 4000` e `ngrok http 3000`).
+Coloque a URL do servidor em `.env.local` (`NEXT_PUBLIC_SERVER_URL=https://xxxx.trycloudflare.com`). Rode `npm run build && npm start` para o frontend e `TRUST_PROXY=1 npm run start:server` (o `cloudflared` também envia `CF-Connecting-IP`: use `CLIENT_IP_HEADER=cf-connecting-ip`) para o servidor. Depois mande o link do site para o amigo. Com o [ngrok](https://ngrok.com/) o processo é o mesmo (`ngrok http 4000` e `ngrok http 3000`).
 
 **Opção recomendada: Render, um serviço só (gratuito).** O site e o servidor online rodam no mesmo processo e na mesma URL, então não há CORS nem duas URLs para configurar. O arquivo `render.yaml` na raiz já descreve tudo:
 

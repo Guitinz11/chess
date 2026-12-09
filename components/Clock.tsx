@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Color } from "@/lib/chess";
+import { useGame } from "@/store/game";
 import { useOnline } from "@/store/online";
 
 const LOW_MS = 10_000;
@@ -18,23 +19,20 @@ export function formatClock(ms: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-/** Relógio de um jogador. O servidor manda o tempo; aqui só há a contagem regressiva visual. */
-export function Clock({ color }: { color: Color }) {
-  const clock = useOnline((s) => s.clock);
-  const clockAt = useOnline((s) => s.clockAt);
-  const status = useOnline((s) => s.state?.status);
-  const [now, setNow] = useState(() => performance.now());
-  const running = clock?.running === color && status === "playing";
-
+/**
+ * Mostrador do relógio. `ms` é o tempo restante no instante `at` (Date.now);
+ * se `running`, conta para baixo a partir daí. Nada aqui decide o fim da partida.
+ */
+export function ClockFace({ color, ms, at, running }: { color: Color; ms: number; at: number; running: boolean }) {
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!running) return;
-    const id = setInterval(() => setNow(performance.now()), 100);
+    const id = setInterval(() => setNow(Date.now()), 100);
     return () => clearInterval(id);
   }, [running]);
 
-  if (!clock) return null;
-  const ms = clock[color] - (running ? Math.max(0, now - clockAt) : 0);
-  const low = ms < LOW_MS;
+  const left = ms - (running ? Math.max(0, now - at) : 0);
+  const low = left < LOW_MS;
   const cls = running
     ? low
       ? "bg-[#e02828] text-white animate-pulse"
@@ -44,11 +42,27 @@ export function Clock({ color }: { color: Color }) {
       : "bg-[#3c3a37] text-[#9e9d9b]";
   return (
     <div
-      className={`min-w-[6.5rem] rounded-[4px] px-3 py-1.5 text-right font-mono text-xl font-bold tabular-nums ${cls}`}
+      className={`min-w-[5.5rem] rounded-[4px] px-2.5 py-1.5 text-right font-mono text-lg font-bold tabular-nums sm:min-w-[6.5rem] sm:px-3 sm:text-xl ${cls}`}
       data-testid={`clock-${color}`}
-      aria-label={`Relógio das ${color === "w" ? "brancas" : "pretas"}: ${formatClock(ms)}`}
+      aria-label={`Relógio das ${color === "w" ? "brancas" : "pretas"}: ${formatClock(left)}`}
     >
-      {formatClock(ms)}
+      {formatClock(left)}
     </div>
   );
+}
+
+/** Relógio do modo online: o servidor manda o tempo, aqui só há a contagem visual. */
+export function Clock({ color }: { color: Color }) {
+  const clock = useOnline((s) => s.clock);
+  const clockAt = useOnline((s) => s.clockAt);
+  const status = useOnline((s) => s.state?.status);
+  if (!clock) return null;
+  return <ClockFace color={color} ms={clock[color]} at={clockAt} running={clock.running === color && status === "playing"} />;
+}
+
+/** Relógio do modo local. */
+export function LocalClockView({ color }: { color: Color }) {
+  const clock = useGame((s) => s.clock);
+  if (!clock) return null;
+  return <ClockFace color={color} ms={clock[color]} at={clock.since} running={clock.running === color} />;
 }

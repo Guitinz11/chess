@@ -14,6 +14,7 @@ services:
       # O frontend fala com o Socket.IO na mesma origem (lido no build).
       - key: NEXT_PUBLIC_SERVER_URL
         value: same-origin
-      # Atrás do proxy do Render: usa X-Forwarded-For no limite de salas por IP.
-      - key: TRUST_PROXY
-        value: "1"
+      # IP real do visitante para o limite de salas por IP. O Cloudflare do Render sobrescreve
+      # este cabeçalho, então ele não pode ser forjado (o X-Forwarded-For pode).
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip

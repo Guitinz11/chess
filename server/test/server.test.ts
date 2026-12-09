@@ -79,8 +79,8 @@ async function pair(tc: { initial: number; increment: number } | null = null) {
   const ra = await create(a, "Ana", tc);
   const playing = stateWhere(a, (s) => s.status === "playing");
   const rb = await join(b, ra.code, "Bia");
-  await playing;
-  return { a, b, ra, rb, code: ra.code };
+  const state = await playing;
+  return { a, b, ra, rb, code: ra.code, state };
 }
 
 /** Cópia local da partida do teste, para converter SAN em {from, to}. */
@@ -444,5 +444,96 @@ describe("validação", () => {
     expect(hasMatingMaterial(new Game("4k3/8/8/8/8/8/8/4KB2 w - - 0 1"), "w")).toBe(false);
     expect(hasMatingMaterial(new Game("4k3/8/8/8/8/8/8/3NKB2 w - - 0 1"), "w")).toBe(true);
     expect(hasMatingMaterial(new Game("4k3/8/8/8/8/8/4P3/4K3 w - - 0 1"), "w")).toBe(true);
+  });
+});
+
+describe("abortar, dar tempo e atraso de rede", () => {
+  it("jogador aborta antes dos primeiros lances (sem resultado)", async () => {
+    const { a, b, state } = await pair();
+    expect(state.canAbort).toBe(true);
+    const over = next(b, "game:over");
+    a.emit("game:abort");
+    expect(await over).toEqual({ result: "*", reason: "aborted", winner: null });
+  });
+
+  it("não aborta depois que os dois jogaram", async () => {
+    const { a, b } = await pair();
+    track(a);
+    track(b);
+    await play(a, b, "e4");
+    await play(b, a, "e5");
+    expect((await stateWhere(a, (s) => s.moves.length === 2)).canAbort).toBe(false);
+    const err = next(a, "error");
+    a.emit("game:abort");
+    expect((await err).message).toMatch(/abortar/);
+  });
+
+  it("com relógio, aborta sozinho se o 1º lance não vier no prazo", async () => {
+    await server.close();
+    await start({ abortMs: 200 });
+    const { b, state } = await pair({ initial: 60, increment: 0 });
+    expect(state.abortIn).toBeGreaterThan(0);
+    const over = await next(b, "game:over", () => true, 2000);
+    expect(over.reason).toBe("aborted");
+  });
+
+  it("dar +15 s ao adversário", async () => {
+    const { a, b } = await pair({ initial: 60, increment: 0 });
+    track(a);
+    track(b);
+    await play(a, b, "e4");
+    a.emit("game:add-time");
+    const s = await stateWhere(b, (s) => (s.clock?.b ?? 0) > 70_000);
+    expect(s.clock!.b).toBeGreaterThan(74_000);
+    expect(s.clock!.w).toBe(60_000);
+    expect(s.chat[s.chat.length - 1].text).toMatch(/\+15 s/);
+  });
+
+  it("sem relógio não dá para dar tempo", async () => {
+    const { a } = await pair();
+    const err = next(a, "error");
+    a.emit("game:add-time");
+    expect((await err).message).toMatch(/relógio/);
+  });
+
+  it("compensa o atraso de rede até o limite", () => {
+    let now = 0;
+    const room = new Room("ABCDEF", "ip", { initial: 60, increment: 0 }, { abandonMs: 1000, now: () => now });
+    room.sit("w", "Ana", "s1");
+    room.sit("b", "Bia", "s2");
+    expect(room.move("w", { from: "e2", to: "e4" }).ok).toBe(true);
+    now = 2000; // pretas pensaram 2 s, com 300 ms de atraso de rede
+    expect(room.move("b", { from: "e7", to: "e5" }, 300).ok).toBe(true);
+    expect(room.remaining.b).toBe(60_000 - 2000 + 300);
+    now = 3000; // brancas: atraso alegado enorme, limitado a 500 ms
+    expect(room.move("w", { from: "g1", to: "f3" }, 99_999).ok).toBe(true);
+    expect(room.remaining.w).toBe(60_000 - 1000 + 500);
+    room.dispose();
+  });
+});
+
+describe("IP do cliente atrás de proxy", () => {
+  const ipOf = async (headers: Record<string, string>) => {
+    const c: Client = connect(url, { forceNew: true, transports: ["websocket"], reconnection: false, extraHeaders: headers });
+    clients.push(c);
+    await new Promise<void>((r) => c.once("connect", () => r()));
+    const r = await create(c);
+    return server.rooms.get(r.code)!.creatorIp;
+  };
+
+  it("X-Forwarded-For: usa o IP acrescentado pelo proxy, não o forjado", async () => {
+    await server.close();
+    await start({ trustProxy: 1 });
+    expect(await ipOf({ "x-forwarded-for": "1.1.1.1, 9.9.9.9" })).toBe("9.9.9.9");
+  });
+
+  it("cabeçalho sobrescrito pelo proxy tem prioridade", async () => {
+    await server.close();
+    await start({ trustProxy: 1, clientIpHeader: "cf-connecting-ip" });
+    expect(await ipOf({ "x-forwarded-for": "1.1.1.1", "cf-connecting-ip": "8.8.8.8" })).toBe("8.8.8.8");
+  });
+
+  it("sem configuração, ignora os cabeçalhos", async () => {
+    expect(await ipOf({ "x-forwarded-for": "1.1.1.1", "cf-connecting-ip": "8.8.8.8" })).not.toMatch(/^(1\.1\.1\.1|8\.8\.8\.8)$/);
   });
 });

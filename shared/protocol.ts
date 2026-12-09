@@ -13,6 +13,12 @@ export const MAX_NAME_LENGTH = 20;
 export const MAX_CHAT_LENGTH = 300;
 /** Um jogador pode oferecer empate de novo só depois de 5 lances seus (10 meio-lances). */
 export const DRAW_OFFER_COOLDOWN_PLIES = 10;
+/** Com relógio: a partida é abortada se alguém não fizer o 1º lance neste prazo. */
+export const ABORT_MS = 30_000;
+/** "Dar tempo": segundos somados ao relógio do adversário a cada clique. */
+export const ADD_TIME_MS = 15_000;
+/** Compensação máxima de atraso de rede por lance (ms). */
+export const LAG_COMP_MAX_MS = 500;
 
 export interface TimeControl {
   /** Tempo inicial em segundos. */
@@ -45,7 +51,8 @@ export type OnlineEndReason =
   | "timeout"
   | "timeout-insufficient"
   | "abandon"
-  | "abandon-draw";
+  | "abandon-draw"
+  | "aborted";
 
 export interface OnlineResult {
   result: GameResult;
@@ -112,6 +119,10 @@ export interface RoomState {
   canOfferDraw: boolean;
   /** O adversário está desconectado há mais de 60 s: você pode reivindicar vitória ou empate. */
   canClaim: boolean;
+  /** Você pode abortar a partida (antes de cada lado fazer o 1º lance). */
+  canAbort: boolean;
+  /** Com relógio: ms até a partida ser abortada por falta do 1º lance (null = não se aplica). */
+  abortIn: number | null;
   chat: ChatMessage[];
   /** Data da partida (AAAA.MM.DD) para o PGN. */
   date: string;
@@ -150,6 +161,10 @@ export interface ClientToServerEvents {
   "game:rematch-response": (p: { accept: boolean }) => void;
   /** Adversário desconectado há mais de 60 s: reivindicar vitória ou declarar empate. */
   "game:claim": (p: { kind: "win" | "draw" }) => void;
+  /** Abortar a partida antes dos primeiros lances (sem resultado). */
+  "game:abort": () => void;
+  /** Dar +15 s ao relógio do adversário. */
+  "game:add-time": () => void;
   "chat:send": (p: { text: string }) => void;
 }
 
@@ -164,4 +179,6 @@ export interface ServerToClientEvents {
   "game:over": (r: OnlineResult) => void;
   "chat:message": (m: ChatMessage) => void;
   error: (p: { message: string }) => void;
+  /** Medição de latência: o cliente só confirma (usada na compensação de atraso). */
+  "sys:ping": (ack: () => void) => void;
 }

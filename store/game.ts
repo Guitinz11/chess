@@ -2,7 +2,8 @@
 
 import { create } from "zustand";
 import { Color, DEFAULT_FEN, Game, GameResult, Move, MoveInput, parsePgn } from "@/lib/chess";
-import { RoomState, timeControlTag } from "@/shared/protocol";
+import { RoomState, TimeControl, timeControlTag } from "@/shared/protocol";
+import { hasMatingMaterial } from "@/shared/clock";
 
 export type EndReason =
   | "checkmate"
@@ -15,7 +16,43 @@ export type EndReason =
   | "timeout"
   | "timeout-insufficient"
   | "abandon"
-  | "abandon-draw";
+  | "abandon-draw"
+  | "aborted";
+
+/** Relógio do modo local. Tempos em ms no instante `since` (Date.now). */
+export interface LocalClock {
+  tc: TimeControl;
+  w: number;
+  b: number;
+  running: Color | null;
+  since: number;
+}
+
+const other = (c: Color): Color => (c === "w" ? "b" : "w");
+
+/** Tempo restante (ms) de uma cor no relógio local. */
+export function clockLeft(c: LocalClock, color: Color, now = Date.now()): number {
+  return c[color] - (c.running === color ? now - c.since : 0);
+}
+
+function newClock(tc: TimeControl | null): LocalClock | null {
+  return tc ? { tc, w: tc.initial * 1000, b: tc.initial * 1000, running: null, since: Date.now() } : null;
+}
+
+/** Depois de um lance: desconta o tempo de quem jogou, soma o incremento e liga o relógio do outro. */
+function clockAfterMove(c: LocalClock, mover: Color): LocalClock {
+  const now = Date.now();
+  const next = { ...c, since: now, running: other(mover) };
+  if (c.running === mover) next[mover] = clockLeft(c, mover, now) + c.tc.increment * 1000;
+  return next;
+}
+
+/** Para o relógio, guardando o tempo restante. */
+function stopClock(c: LocalClock | null): LocalClock | null {
+  if (!c || !c.running) return c;
+  const now = Date.now();
+  return { ...c, [c.running]: Math.max(0, clockLeft(c, c.running, now)), running: null, since: now };
+}
 
 export interface Outcome {
   result: GameResult;
@@ -63,6 +100,13 @@ interface GameStore {
   onlineSend: ((m: MoveInput) => void) | null;
   /** Lances otimistas ainda não confirmados pelo servidor. */
   pendingOnline: number;
+  /** Relógio do modo local (null = sem relógio). */
+  clock: LocalClock | null;
+  /** Pré-lance do modo online, feito antes da sua vez. */
+  premove: MoveInput | null;
+  setPremove: (p: MoveInput | null) => void;
+  /** Encerra a partida local se o relógio de quem está na vez zerou. */
+  checkLocalFlag: () => void;
 
   /** Aplica o estado do servidor. force = descarta lances otimistas (lance recusado). */
   syncOnline: (state: RoomState, opts?: { force?: boolean }) => void;
@@ -70,7 +114,7 @@ interface GameStore {
 
   makeMove: (input: MoveInput, viaDrag?: boolean) => Move | null;
   undo: () => void;
-  newGame: (fen?: string) => void;
+  newGame: (fen?: string, tc?: TimeControl | null) => void;
   loadPgn: (text: string) => void;
   loadFen: (fen: string) => void;
   resign: (color: Color) => void;
@@ -111,6 +155,7 @@ interface Saved {
   names: Record<Color, string>;
   meta: GameMeta;
   manualOutcome: Outcome | null;
+  clock?: LocalClock | null;
 }
 
 function save(s: GameStore) {
@@ -121,6 +166,7 @@ function save(s: GameStore) {
     names: s.names,
     meta: s.meta,
     manualOutcome: s.manualOutcome,
+    clock: s.clock,
   };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -135,6 +181,7 @@ export const useGame = create<GameStore>()((set, get) => {
     const history = game.history();
     const manualOutcome = extra.manualOutcome !== undefined ? extra.manualOutcome : get().manualOutcome;
     const outcome = manualOutcome ?? engineOutcome(game);
+    const clock = extra.clock !== undefined ? extra.clock : get().clock;
     set({
       game,
       rev: get().rev + 1,
@@ -143,6 +190,8 @@ export const useGame = create<GameStore>()((set, get) => {
       outcome,
       drawOffer: null,
       ...extra,
+      // Fim de partida para o relógio.
+      clock: outcome ? stopClock(clock) : clock,
     });
     save(get());
   };
@@ -165,6 +214,27 @@ export const useGame = create<GameStore>()((set, get) => {
     onlineCanMove: false,
     onlineSend: null,
     pendingOnline: 0,
+    clock: null,
+    premove: null,
+
+    setPremove: (p) => set({ premove: p }),
+
+    checkLocalFlag: () => {
+      const s = get();
+      const c = s.clock;
+      if (s.mode !== "local" || s.outcome || !c?.running || clockLeft(c, c.running) > 0) return;
+      const winner = other(c.running);
+      // Quem tem tempo mas não tem material para dar mate não vence: empate.
+      const manualOutcome: Outcome = hasMatingMaterial(s.game, winner)
+        ? { result: winner === "w" ? "1-0" : "0-1", reason: "timeout", winner }
+        : { result: "1/2-1/2", reason: "timeout-insufficient", winner: null };
+      sync(s.game, {
+        manualOutcome,
+        clock: { ...c, [c.running]: 0, running: null, since: Date.now() },
+        showGameOver: true,
+        lastAction: { type: "end", id: nextId() },
+      });
+    },
 
     setOnlineSender: (fn) => set({ onlineSend: fn }),
 
@@ -223,6 +293,8 @@ export const useGame = create<GameStore>()((set, get) => {
         onlineColor: st.you.color,
         onlineCanMove: st.status === "playing" && st.you.role === "player",
         pendingOnline: history.length <= server.length ? 0 : s.pendingOnline,
+        clock: null,
+        premove: outcome || rebuilt ? null : s.premove,
         drawOffer: null,
         showGameOver: becameOver ? true : s.showGameOver && !!outcome,
         lastAction: appended > 0
@@ -233,6 +305,12 @@ export const useGame = create<GameStore>()((set, get) => {
               ? { type: "other", id: nextId() }
               : s.lastAction,
       });
+      // Pré-lance: chegou a sua vez, tenta jogar (se ficou ilegal, é descartado).
+      const pm = get().premove;
+      if (pm && !outcome && st.status === "playing" && st.you.color === game.turn() && get().viewPly === history.length) {
+        set({ premove: null });
+        get().makeMove(pm);
+      }
     },
 
     makeMove: (input, viaDrag = false) => {
@@ -258,6 +336,7 @@ export const useGame = create<GameStore>()((set, get) => {
       const outcome = engineOutcome(s.game);
       sync(s.game, {
         showGameOver: !!outcome,
+        clock: s.clock ? clockAfterMove(s.clock, move.color) : null,
         lastAction: { type: "move", viaDrag, id: nextId() },
       });
       return move;
@@ -269,13 +348,17 @@ export const useGame = create<GameStore>()((set, get) => {
       if (!s.history.length) return;
       // Desfazer também reabre partidas encerradas pelo motor; desistência/acordo é desfeita junto.
       s.game.undo();
-      sync(s.game, { manualOutcome: null, showGameOver: false, lastAction: { type: "other", id: nextId() } });
+      // Relógio: o tempo gasto não volta; passa a correr para quem está na vez (parado se voltou ao início).
+      const c = stopClock(s.clock);
+      const clock = c ? { ...c, running: s.game.history().length ? s.game.turn() : null, since: Date.now() } : null;
+      sync(s.game, { manualOutcome: null, showGameOver: false, clock, lastAction: { type: "other", id: nextId() } });
     },
 
-    newGame: (fen = DEFAULT_FEN) => {
+    newGame: (fen = DEFAULT_FEN, tc = null) => {
       const game = new Game(fen);
-      set({ mode: "local", onlineColor: null, onlineCanMove: false, pendingOnline: 0 });
+      set({ mode: "local", onlineColor: null, onlineCanMove: false, pendingOnline: 0, premove: null });
       sync(game, {
+        clock: newClock(tc),
         manualOutcome: null,
         showGameOver: false,
         meta: freshMeta(),
@@ -302,13 +385,13 @@ export const useGame = create<GameStore>()((set, get) => {
             ? { result: r, reason: "agreement", winner: null }
             : { result: r, reason: "resign", winner: r === "1-0" ? "w" : "b" };
       }
-      sync(game, { names, meta, manualOutcome, showGameOver: false, lastAction: { type: "other", id: nextId() } });
+      sync(game, { names, meta, manualOutcome, clock: null, showGameOver: false, lastAction: { type: "other", id: nextId() } });
     },
 
     loadFen: (fen) => {
       if (get().mode === "online") return;
       const game = new Game(fen); // lança erro se inválida
-      sync(game, { manualOutcome: null, showGameOver: false, meta: freshMeta(), lastAction: { type: "other", id: nextId() } });
+      sync(game, { manualOutcome: null, clock: null, showGameOver: false, meta: freshMeta(), lastAction: { type: "other", id: nextId() } });
     },
 
     resign: (color) => {
@@ -376,7 +459,7 @@ export const useGame = create<GameStore>()((set, get) => {
         set({
           mode: "local", onlineColor: null, onlineCanMove: false, onlineSend: null, pendingOnline: 0,
           game: new Game(), rev: get().rev + 1, history: [], viewPly: 0, outcome: null, drawOffer: null,
-          names: { w: "Player1", b: "Player2" }, manualOutcome: null, meta: freshMeta(), showGameOver: false,
+          names: { w: "Player1", b: "Player2" }, manualOutcome: null, meta: freshMeta(), showGameOver: false, clock: null, premove: null,
           lastAction: { type: "other", id: nextId() },
         });
       }
@@ -397,6 +480,8 @@ export const useGame = create<GameStore>()((set, get) => {
           names: data.names ?? { w: "Player1", b: "Player2" },
           meta: data.meta ?? freshMeta(),
           manualOutcome: data.manualOutcome ?? null,
+          // O relógio fica pausado enquanto a página está fechada.
+          clock: data.clock ? { ...data.clock, since: Date.now() } : null,
           showGameOver: false,
           lastAction: { type: "other", id: nextId() },
         });
@@ -419,4 +504,5 @@ export const REASON_TEXT: Record<EndReason, string> = {
   "timeout-insufficient": "por tempo (adversário sem material para mate)",
   abandon: "por abandono",
   "abandon-draw": "(adversário ausente)",
+  aborted: "(partida abortada)",
 };

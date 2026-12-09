@@ -4,10 +4,14 @@
  */
 import { randomBytes } from "node:crypto";
 import { Color, Game } from "../../shared/chess";
+import { hasMatingMaterial } from "../../shared/clock";
 import {
   ChatMessage,
   ClockState,
+  ABORT_MS,
+  ADD_TIME_MS,
   DRAW_OFFER_COOLDOWN_PLIES,
+  LAG_COMP_MAX_MS,
   MovePayload,
   OnlineResult,
   PlayedMove,
@@ -28,8 +32,10 @@ export interface RoomOptions {
   /** Tempo de desconexão a partir do qual o adversário pode reivindicar (ms). */
   abandonMs: number;
   now?: () => number;
-  /** Chamado quando o relógio acaba sem lance (para o servidor transmitir). */
+  /** Chamado quando a partida acaba sozinha (tempo esgotado ou abortada), para o servidor transmitir. */
   onFlag?: (room: Room) => void;
+  /** Prazo para o 1º lance de cada lado antes de abortar (só com relógio). Padrão ABORT_MS. */
+  abortMs?: number;
 }
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -45,18 +51,7 @@ function pgnDate(d: Date): string {
   return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
 }
 
-/** Tem material para dar mate? Peão, torre, dama ou duas peças menores. (Usado na queda de bandeira.) */
-export function hasMatingMaterial(game: Game, color: Color): boolean {
-  let minors = 0;
-  for (const row of game.board()) {
-    for (const p of row) {
-      if (!p || p.color !== color || p.type === "k") continue;
-      if (p.type === "p" || p.type === "r" || p.type === "q") return true;
-      minors++;
-    }
-  }
-  return minors >= 2;
-}
+export { hasMatingMaterial };
 
 export class Room {
   seats: Record<Color, Seat | null> = { w: null, b: null };
@@ -76,6 +71,9 @@ export class Room {
   running: Color | null = null;
   since = 0;
   private flagTimer: ReturnType<typeof setTimeout> | null = null;
+  private abortTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Instante (relógio do servidor) em que a partida é abortada se o lance esperado não vier. */
+  abortAt: number | null = null;
   private chatId = 0;
   private readonly now: () => number;
 
@@ -119,7 +117,10 @@ export class Room {
     const seat: Seat = { token: newToken(), name, socketId, connected: true, disconnectedAt: null, lastDrawOfferPly: -Infinity };
     this.seats[color] = seat;
     this.touch();
-    if (this.seats.w && this.seats.b && this.status === "waiting") this.status = "playing";
+    if (this.seats.w && this.seats.b && this.status === "waiting") {
+      this.status = "playing";
+      this.scheduleAbort();
+    }
     return seat;
   }
 
@@ -184,14 +185,67 @@ export class Room {
     this.flagTimer = null;
   }
 
+  /** (Re)agenda a verificação de queda para a cor que está correndo. */
+  private scheduleFlag() {
+    this.stopFlagTimer();
+    if (!this.running) return;
+    this.flagTimer = setTimeout(() => {
+      if (this.checkFlag()) this.opts.onFlag?.(this);
+    }, Math.max(0, this.timeLeft(this.running)) + 5);
+  }
+
   private startClock(color: Color) {
     this.running = color;
     this.since = this.now();
-    this.stopFlagTimer();
-    const left = this.remaining[color];
-    this.flagTimer = setTimeout(() => {
-      if (this.checkFlag()) this.opts.onFlag?.(this);
-    }, Math.max(0, left) + 5);
+    this.scheduleFlag();
+  }
+
+  // ---------------------------------------------------------------- abortar
+
+  /** Lances que ainda contam para abortar: cada lado precisa fazer o 1º lance. */
+  private get plies() {
+    return this.game.history().length;
+  }
+
+  private stopAbortTimer() {
+    if (this.abortTimer) clearTimeout(this.abortTimer);
+    this.abortTimer = null;
+    this.abortAt = null;
+  }
+
+  /** Com relógio, quem não fizer o 1º lance no prazo faz a partida ser abortada. */
+  private scheduleAbort() {
+    this.stopAbortTimer();
+    if (!this.timeControl || this.status !== "playing" || this.plies >= 2) return;
+    const ms = this.opts.abortMs ?? ABORT_MS;
+    this.abortAt = this.now() + ms;
+    this.abortTimer = setTimeout(() => {
+      if (this.status === "playing" && this.plies < 2) {
+        this.finish({ result: "*", reason: "aborted", winner: null });
+        this.opts.onFlag?.(this);
+      }
+    }, ms);
+  }
+
+  canAbort(color: Color): boolean {
+    return this.status === "playing" && !!this.seats[color] && this.plies < 2;
+  }
+
+  abort(color: Color): ActionResult {
+    if (!this.canAbort(color)) return { ok: false, error: "Só é possível abortar antes dos primeiros lances." };
+    this.finish({ result: "*", reason: "aborted", winner: null });
+    return { ok: true };
+  }
+
+  /** Dá ADD_TIME_MS ao relógio do adversário. */
+  addTime(color: Color): ActionResult {
+    if (this.status !== "playing" || !this.timeControl) return { ok: false, error: "Não há relógio correndo." };
+    const opp = opposite(color);
+    this.remaining[opp] += ADD_TIME_MS;
+    if (this.running === opp) this.scheduleFlag();
+    this.addChat("system", "Sistema", `${this.seats[color]!.name} deu +${ADD_TIME_MS / 1000} s para ${this.seats[opp]?.name ?? "o adversário"}.`);
+    this.touch();
+    return { ok: true };
   }
 
   private stopClock() {
@@ -222,6 +276,7 @@ export class Room {
 
   private finish(result: OnlineResult) {
     this.stopClock();
+    this.stopAbortTimer();
     this.status = "over";
     this.result = result;
     this.drawOffer = null;
@@ -239,8 +294,11 @@ export class Room {
     return draw ? { result: "1/2-1/2", reason: draw, winner: null } : null;
   }
 
-  /** Valida e aplica um lance. Só o jogador da vez move, e só se o motor aceitar. */
-  move(color: Color, payload: MovePayload): { ok: true; move: PlayedMove } | { ok: false; error: string } {
+  /**
+   * Valida e aplica um lance. Só o jogador da vez move, e só se o motor aceitar.
+   * lagMs: atraso de rede medido pelo servidor; até LAG_COMP_MAX_MS dele não é descontado do relógio.
+   */
+  move(color: Color, payload: MovePayload, lagMs = 0): { ok: true; move: PlayedMove } | { ok: false; error: string } {
     if (this.status !== "playing") return { ok: false, error: "A partida não está em andamento." };
     if (this.game.turn() !== color) return { ok: false, error: "Não é a sua vez." };
     // O relógio pode ter acabado entre o último tique e este lance.
@@ -253,14 +311,18 @@ export class Room {
     this.drawOffer = null;
     if (this.timeControl) {
       if (this.running === color) {
-        this.remaining[color] = this.timeLeft(color) + this.timeControl.increment * 1000;
+        const comp = Math.min(Math.max(0, lagMs), LAG_COMP_MAX_MS, this.now() - this.since);
+        this.remaining[color] = this.timeLeft(color) + comp + this.timeControl.increment * 1000;
       }
       // O relógio só começa depois do 1º lance das brancas (que não gasta tempo).
       this.running = null;
     }
     const over = this.engineResult();
     if (over) this.finish(over);
-    else if (this.timeControl) this.startClock(opposite(color));
+    else {
+      if (this.timeControl) this.startClock(opposite(color));
+      this.scheduleAbort();
+    }
     this.touch();
     return { ok: true, move: { from: m.from, to: m.to, promotion: m.promotion, san: m.san } };
   }
@@ -346,6 +408,7 @@ export class Room {
     this.status = "playing";
     this.date = pgnDate(new Date(this.now()));
     this.resetClock();
+    this.scheduleAbort();
     this.addChat("system", "Sistema", "Revanche! As cores foram trocadas.");
     return { ok: true };
   }
@@ -381,6 +444,8 @@ export class Room {
       rematchOffer: this.rematchOffer,
       canOfferDraw: viewer.color ? this.canOfferDraw(viewer.color) : false,
       canClaim: viewer.color ? this.canClaim(viewer.color) : false,
+      canAbort: viewer.color ? this.canAbort(viewer.color) : false,
+      abortIn: this.abortAt === null ? null : Math.max(0, this.abortAt - this.now()),
       chat: this.chat,
       date: this.date,
     };
@@ -388,5 +453,6 @@ export class Room {
 
   dispose() {
     this.stopFlagTimer();
+    this.stopAbortTimer();
   }
 }

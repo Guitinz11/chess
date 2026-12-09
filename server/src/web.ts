@@ -16,7 +16,8 @@ async function main() {
   const server = createChessServer({
     // Mesma origem: o navegador não precisa de CORS. CORS_ORIGIN continua valendo se definido.
     corsOrigin: process.env.CORS_ORIGIN || "*",
-    trustProxy: process.env.TRUST_PROXY === "1",
+    trustProxy: Number(process.env.TRUST_PROXY) || 0,
+    clientIpHeader: process.env.CLIENT_IP_HEADER || "",
     requestHandler: (req, res) => void handle(req, res),
   });
   const p = await server.listen(port, host);
