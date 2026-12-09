@@ -6,6 +6,8 @@ import { materialInfo } from "@/lib/material";
 import { REASON_TEXT, useGame } from "@/store/game";
 import { useSettings } from "@/store/settings";
 import { localizeSan } from "@/lib/notation";
+import { openingName } from "@/lib/analysis/review";
+import { loadOpenings, OpeningBook } from "@/lib/analysis/openings";
 import { CapturedPieces } from "./CapturedPieces";
 import { Button } from "./Modal";
 
@@ -71,8 +73,15 @@ export function MovePanel({ onOpenReview, onOpenSettings, onOpenImport, onResign
   const pt = useSettings((s) => s.ptNotation);
 
   const [toast, setToast] = useState<string | null>(null);
+  const [openingBook, setOpeningBook] = useState<OpeningBook | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    loadOpenings().then((book) => { if (active) setOpeningBook(book); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   // Numeração parte do FEN inicial (partidas importadas podem começar com as pretas).
   const startFields = game.startFen().split(" ");
@@ -124,6 +133,10 @@ export function MovePanel({ onOpenReview, onOpenSettings, onOpenImport, onResign
   const material = useMemo(() => materialInfo(new Game(viewFen).board(), new Game(game.startFen()).board()), [viewFen, game]);
 
   const live = viewPly === history.length;
+  const opening = useMemo(
+    () => openingName(game.startFen(), history.slice(0, viewPly), openingBook),
+    [game, history, viewPly, openingBook],
+  );
   const turn = game.turn();
   const status = outcome?.reason === "aborted"
     ? "Partida abortada"
@@ -157,6 +170,14 @@ export function MovePanel({ onOpenReview, onOpenSettings, onOpenImport, onResign
         </div>
         {!live && <div className="mt-1 text-xs text-[#f0c868]">Modo revisão — volte ao último lance para jogar</div>}
       </div>
+
+      {opening && (
+        <div className="rounded-md bg-[#21201d] px-4 py-2" data-testid="opening">
+          <div className="text-[10px] font-bold uppercase tracking-wide text-[#9e9d9b]">Abertura / defesa</div>
+          <div className="mt-0.5 text-sm font-semibold text-white">{opening.name}</div>
+          <div className="font-mono text-xs text-[#9e9d9b]">{opening.eco}</div>
+        </div>
+      )}
 
       {/* Tabela de lances */}
       <div className="flex min-h-[220px] flex-1 flex-col overflow-hidden rounded-md bg-[#21201d]">
