@@ -1,0 +1,19 @@
+# Blueprint do Render: site + servidor online num único Web Service (plano gratuito).
+# No Render: New > Blueprint > escolha este repositório.
+services:
+  - type: web
+    name: xadrez
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start:render
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # O frontend fala com o Socket.IO na mesma origem (lido no build).
+      - key: NEXT_PUBLIC_SERVER_URL
+        value: same-origin
+      # Atrás do proxy do Render: usa X-Forwarded-For no limite de salas por IP.
+      - key: TRUST_PROXY
+        value: "1"

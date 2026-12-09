@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+
+# Variáveis locais
+.env
+.env.*
+!.env.example
+
+# Copiado pelo postinstall (scripts/copy-stockfish.mjs)
+public/stockfish/
+tsconfig.tsbuildinfo

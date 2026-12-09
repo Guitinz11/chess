@@ -1,0 +1,14 @@
+{
+  "name": "xadrez-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Servidor Socket.IO do modo online (autoridade da partida).",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "socket.io": "4.8.4",
+    "tsx": "^4.23.15"
+  }
+}
