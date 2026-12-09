@@ -18,6 +18,7 @@ async function main() {
     corsOrigin: process.env.CORS_ORIGIN || "*",
     trustProxy: Number(process.env.TRUST_PROXY) || 0,
     clientIpHeader: process.env.CLIENT_IP_HEADER || "",
+    abandonMs: Number(process.env.ABANDON_MS) || undefined,
     requestHandler: (req, res) => void handle(req, res),
   });
   const p = await server.listen(port, host);

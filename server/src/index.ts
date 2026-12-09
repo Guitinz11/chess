@@ -15,6 +15,7 @@ const server = createChessServer({
   corsOrigin: process.env.CORS_ORIGIN || "*",
   trustProxy: Number(process.env.TRUST_PROXY) || 0,
   clientIpHeader: process.env.CLIENT_IP_HEADER || "",
+  abandonMs: Number(process.env.ABANDON_MS) || undefined,
 });
 
 server.listen(port, host).then((p) => {

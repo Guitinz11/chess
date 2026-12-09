@@ -115,6 +115,10 @@ export interface RoomState {
   result: OnlineResult | null;
   drawOffer: Color | null;
   rematchOffer: Color | null;
+  /** Quem pediu para voltar o último lance (aguardando resposta). */
+  takebackOffer: Color | null;
+  /** Você pode pedir para voltar lance agora (já jogou e não pediu de novo nesta posição). */
+  canTakeback: boolean;
   /** Se você pode oferecer empate agora (limite de 1 oferta a cada 5 lances). */
   canOfferDraw: boolean;
   /** O adversário está desconectado há mais de 60 s: você pode reivindicar vitória ou empate. */
@@ -159,6 +163,9 @@ export interface ClientToServerEvents {
   "game:draw-response": (p: { accept: boolean }) => void;
   "game:rematch-offer": () => void;
   "game:rematch-response": (p: { accept: boolean }) => void;
+  /** Pedir para voltar o seu último lance (o adversário aceita ou recusa). */
+  "game:takeback-offer": () => void;
+  "game:takeback-response": (p: { accept: boolean }) => void;
   /** Adversário desconectado há mais de 60 s: reivindicar vitória ou declarar empate. */
   "game:claim": (p: { kind: "win" | "draw" }) => void;
   /** Abortar a partida antes dos primeiros lances (sem resultado). */
@@ -174,6 +181,7 @@ export interface ServerToClientEvents {
   "game:illegal": (p: { reason: string; fen: string }) => void;
   "game:draw-offer": (p: { from: Color }) => void;
   "game:rematch-offer": (p: { from: Color }) => void;
+  "game:takeback-offer": (p: { from: Color }) => void;
   "player:connection": (p: { color: Color; connected: boolean }) => void;
   "clock:update": (c: ClockState) => void;
   "game:over": (r: OnlineResult) => void;

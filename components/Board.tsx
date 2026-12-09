@@ -169,8 +169,9 @@ export function Board({ orientation, sandbox, extraArrows, badge }: BoardProps) 
   const mode = useGame((s) => s.mode);
   const onlineColor = useGame((s) => s.onlineColor);
   const onlineCanMove = useGame((s) => s.onlineCanMove);
-  const premove = useGame((s) => s.premove);
-  const setPremove = useGame((s) => s.setPremove);
+  const premoves = useGame((s) => s.premoves);
+  const addPremove = useGame((s) => s.addPremove);
+  const clearPremoves = useGame((s) => s.clearPremoves);
 
   const pieceSet = useSettings((s) => s.pieceSet);
   const showCoords = useSettings((s) => s.showCoords);
@@ -193,7 +194,29 @@ export function Board({ orientation, sandbox, extraArrows, badge }: BoardProps) 
   const moverColor: Color = premoveMode ? onlineColor! : playGame.turn();
   const viewFen = sandbox ? sandbox.game.fen() : viewPly === 0 ? game.startFen() : history[viewPly - 1].after;
   const view = useMemo(() => new Game(viewFen), [viewFen]);
-  const board = useMemo(() => view.board(), [view]);
+  const realBoard = useMemo(() => view.board(), [view]);
+  // Com pré-lances na fila, mostra as peças já nas casas de destino (simulação visual, sem checar legalidade).
+  const board = useMemo(() => {
+    if (sandbox || mode !== "online" || !premoves.length) return realBoard;
+    const b = realBoard.map((row) => row.slice());
+    const at = (sq: string) => [7 - rankIdx(sq), fileIdx(sq)] as const;
+    for (const pm of premoves) {
+      const [fr, ff] = at(pm.from);
+      const [tr, tf] = at(pm.to);
+      const piece = b[fr][ff];
+      if (!piece) continue;
+      b[fr][ff] = null;
+      b[tr][tf] = pm.promotion ? { ...piece, type: pm.promotion as PieceType } : piece;
+      // Roque: leva a torre junto.
+      if (piece.type === "k" && Math.abs(tf - ff) === 2) {
+        const rookFrom = tf > ff ? 7 : 0;
+        const rookTo = tf > ff ? 5 : 3;
+        b[tr][rookTo] = b[tr][rookFrom];
+        b[tr][rookFrom] = null;
+      }
+    }
+    return b;
+  }, [realBoard, premoves, sandbox, mode]);
   const checkSquare = useMemo(() => (view.inCheck() ? view.kingSquare(view.turn()) : null), [view]);
   const lastMove = sandbox ? sandbox.lastMove : viewPly > 0 ? history[viewPly - 1] : null;
 
@@ -290,7 +313,7 @@ export function Board({ orientation, sandbox, extraArrows, badge }: BoardProps) 
       const p = pieceOn(from);
       const lastRank = moverColor === "w" ? "8" : "1";
       // Pré-lance de promoção vira dama automaticamente.
-      setPremove({ from, to, promotion: p?.type === "p" && to[1] === lastRank ? "q" : undefined });
+      addPremove({ from, to, promotion: p?.type === "p" && to[1] === lastRank ? "q" : undefined });
       setSelected(null);
       return true;
     }
@@ -311,7 +334,7 @@ export function Board({ orientation, sandbox, extraArrows, badge }: BoardProps) 
     if (!sq) return;
 
     if (e.button === 2) {
-      if (premove) setPremove(null);
+      if (premoves.length) clearPremoves();
       rightRef.current = {
         from: sq,
         color: modifierColor(e, theme.arrow),
@@ -325,9 +348,9 @@ export function Board({ orientation, sandbox, extraArrows, badge }: BoardProps) 
     if (arrows.length) setArrows([]);
     if (Object.keys(marks).length) setMarks({});
     if (!interactive) return;
-    // Clique com pré-lance marcado: cancela.
-    if (premoveMode && premove) {
-      setPremove(null);
+    // Pré-lances: clicar numa casa que não continua a fila (nem é peça sua) cancela todos.
+    if (premoveMode && premoves.length && !(selected && targetSet.has(sq)) && pieceOn(sq)?.color !== moverColor) {
+      clearPremoves();
       setSelected(null);
       return;
     }
@@ -428,7 +451,7 @@ export function Board({ orientation, sandbox, extraArrows, badge }: BoardProps) 
       const piece = board[row][file];
       const isLast = highlights && lastMove && (lastMove.from === sq || lastMove.to === sq);
       const isSelected = selected === sq && interactive;
-      const isPremove = !sandbox && !!premove && (premove.from === sq || premove.to === sq);
+      const isPremove = !sandbox && premoves.some((pm) => pm.from === sq || pm.to === sq);
       const isTarget = targetSet.has(sq);
       const isCapture = isTarget && !premoveMode && (!!piece || targets.some((m) => m.to === sq && m.flags.enPassant));
       const isHover = dragging && drag?.over === sq && drag.from !== sq;

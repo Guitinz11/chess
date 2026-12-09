@@ -95,7 +95,8 @@ export function createChessServer(options: ChessServerOptions = {}): ChessServer
     clientIpHeader: "",
     pingIntervalMs: 5_000,
     abortMs: undefined as number | undefined,
-    ...options,
+    // Opções undefined (ex.: variável de ambiente ausente) não apagam os padrões.
+    ...(Object.fromEntries(Object.entries(options).filter(([, v]) => v !== undefined)) as ChessServerOptions),
   };
 
   const http = createHttpServer((req, res) => {
@@ -340,6 +341,14 @@ export function createChessServer(options: ChessServerOptions = {}): ChessServer
         },
       ),
     );
+    socket.on(
+      "game:takeback-offer",
+      simple(
+        (room, color) => room.offerTakeback(color),
+        (room, color) => io.to(room.code).emit("game:takeback-offer", { from: color }),
+      ),
+    );
+    socket.on("game:takeback-response", (p) => simple((room, color) => room.respondTakeback(color, !!p?.accept))());
     socket.on("game:rematch-response", (p) => simple((room, color) => room.respondRematch(color, !!p?.accept))());
     socket.on("game:claim", (p) =>
       simple((room, color) => room.claim(color, p?.kind === "draw" ? "draw" : "win"))(),

@@ -104,6 +104,8 @@ interface OnlineStore {
   respondRematch: (accept: boolean) => void;
   claim: (kind: "win" | "draw") => void;
   abort: () => void;
+  offerTakeback: () => void;
+  respondTakeback: (accept: boolean) => void;
   addTime: () => void;
   sendChat: (text: string) => void;
   clearNotice: () => void;
@@ -125,6 +127,7 @@ export const useOnline = create<OnlineStore>()((set, get) => {
       const opp = me === "w" ? "b" : me === "b" ? "w" : null;
       if (opp && s.drawOffer === opp && prev.drawOffer !== opp) notify++;
       if (opp && s.rematchOffer === opp && prev.rematchOffer !== opp) notify++;
+      if (opp && s.takebackOffer === opp && prev.takebackOffer !== opp) notify++;
       if (prev.status === "waiting" && s.status === "playing") notify++;
     }
     set({
@@ -270,6 +273,8 @@ export const useOnline = create<OnlineStore>()((set, get) => {
     respondRematch: (accept) => socket?.emit("game:rematch-response", { accept }),
     claim: (kind) => socket?.emit("game:claim", { kind }),
     abort: () => socket?.emit("game:abort"),
+    offerTakeback: () => socket?.emit("game:takeback-offer"),
+    respondTakeback: (accept) => socket?.emit("game:takeback-response", { accept }),
     addTime: () => socket?.emit("game:add-time"),
     sendChat: (text) => {
       const t = text.trim();

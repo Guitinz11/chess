@@ -116,13 +116,16 @@ export function Home() {
                   <span className="text-sm text-[#9e9d9b]">Convide um amigo por link ou código</span>
                 </span>
               </button>
-              <button type="button" className={CARD} onClick={() => setView("join")}>
+              <button type="button" className={CARD} onClick={() => setView("join")} data-testid="join-card">
                 <span className="text-3xl" aria-hidden>⇥</span>
                 <span>
                   <span className="block text-lg font-bold text-white">Entrar em uma sala</span>
                   <span className="text-sm text-[#9e9d9b]">Digite o código que você recebeu</span>
                 </span>
               </button>
+              <Link href="/partidas" className="mt-1 text-center text-sm text-[#9e9d9b] hover:text-white hover:underline">
+                Minhas partidas online →
+              </Link>
             </div>
           )}
 

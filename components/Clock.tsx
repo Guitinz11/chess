@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Color } from "@/lib/chess";
 import { useGame } from "@/store/game";
 import { useOnline } from "@/store/online";
@@ -23,8 +23,22 @@ export function formatClock(ms: number): string {
  * Mostrador do relógio. `ms` é o tempo restante no instante `at` (Date.now);
  * se `running`, conta para baixo a partir daí. Nada aqui decide o fim da partida.
  */
-export function ClockFace({ color, ms, at, running }: { color: Color; ms: number; at: number; running: boolean }) {
+export function ClockFace({
+  color,
+  ms,
+  at,
+  running,
+  onLow,
+}: {
+  color: Color;
+  ms: number;
+  at: number;
+  running: boolean;
+  /** Chamado uma vez quando o tempo, correndo, cai abaixo de 10 s. */
+  onLow?: () => void;
+}) {
   const [now, setNow] = useState(() => Date.now());
+  const warned = useRef(false);
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => setNow(Date.now()), 100);
@@ -33,6 +47,15 @@ export function ClockFace({ color, ms, at, running }: { color: Color; ms: number
 
   const left = ms - (running ? Math.max(0, now - at) : 0);
   const low = left < LOW_MS;
+
+  // Alerta sonoro ao cruzar 10 s; volta a valer se o tempo subir de novo (incremento, +15 s).
+  useEffect(() => {
+    if (!low) warned.current = false;
+    else if (running && left > 0 && !warned.current) {
+      warned.current = true;
+      onLow?.();
+    }
+  }, [low, running, left, onLow]);
   const cls = running
     ? low
       ? "bg-[#e02828] text-white animate-pulse"
@@ -52,17 +75,17 @@ export function ClockFace({ color, ms, at, running }: { color: Color; ms: number
 }
 
 /** Relógio do modo online: o servidor manda o tempo, aqui só há a contagem visual. */
-export function Clock({ color }: { color: Color }) {
+export function Clock({ color, onLow }: { color: Color; onLow?: () => void }) {
   const clock = useOnline((s) => s.clock);
   const clockAt = useOnline((s) => s.clockAt);
   const status = useOnline((s) => s.state?.status);
   if (!clock) return null;
-  return <ClockFace color={color} ms={clock[color]} at={clockAt} running={clock.running === color && status === "playing"} />;
+  return <ClockFace color={color} ms={clock[color]} at={clockAt} running={clock.running === color && status === "playing"} onLow={onLow} />;
 }
 
 /** Relógio do modo local. */
-export function LocalClockView({ color }: { color: Color }) {
+export function LocalClockView({ color, onLow }: { color: Color; onLow?: () => void }) {
   const clock = useGame((s) => s.clock);
   if (!clock) return null;
-  return <ClockFace color={color} ms={clock[color]} at={clock.since} running={clock.running === color} />;
+  return <ClockFace color={color} ms={clock[color]} at={clock.since} running={clock.running === color} onLow={onLow} />;
 }

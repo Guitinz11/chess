@@ -102,9 +102,10 @@ interface GameStore {
   pendingOnline: number;
   /** Relógio do modo local (null = sem relógio). */
   clock: LocalClock | null;
-  /** Pré-lance do modo online, feito antes da sua vez. */
-  premove: MoveInput | null;
-  setPremove: (p: MoveInput | null) => void;
+  /** Fila de pré-lances do modo online, feitos antes da sua vez (executados em ordem). */
+  premoves: MoveInput[];
+  addPremove: (p: MoveInput) => void;
+  clearPremoves: () => void;
   /** Encerra a partida local se o relógio de quem está na vez zerou. */
   checkLocalFlag: () => void;
 
@@ -145,6 +146,8 @@ function engineOutcome(g: Game): Outcome | null {
   if (draw) return { result: "1/2-1/2", reason: draw, winner: null };
   return null;
 }
+
+const MAX_PREMOVES = 10;
 
 let actionId = 0;
 const nextId = () => ++actionId;
@@ -215,9 +218,10 @@ export const useGame = create<GameStore>()((set, get) => {
     onlineSend: null,
     pendingOnline: 0,
     clock: null,
-    premove: null,
+    premoves: [],
 
-    setPremove: (p) => set({ premove: p }),
+    addPremove: (p) => set((s) => (s.premoves.length >= MAX_PREMOVES ? s : { premoves: [...s.premoves, p] })),
+    clearPremoves: () => set({ premoves: [] }),
 
     checkLocalFlag: () => {
       const s = get();
@@ -294,7 +298,7 @@ export const useGame = create<GameStore>()((set, get) => {
         onlineCanMove: st.status === "playing" && st.you.role === "player",
         pendingOnline: history.length <= server.length ? 0 : s.pendingOnline,
         clock: null,
-        premove: outcome || rebuilt ? null : s.premove,
+        premoves: outcome || rebuilt ? [] : s.premoves,
         drawOffer: null,
         showGameOver: becameOver ? true : s.showGameOver && !!outcome,
         lastAction: appended > 0
@@ -306,10 +310,11 @@ export const useGame = create<GameStore>()((set, get) => {
               : s.lastAction,
       });
       // Pré-lance: chegou a sua vez, tenta jogar (se ficou ilegal, é descartado).
-      const pm = get().premove;
+      const [pm, ...rest] = get().premoves;
       if (pm && !outcome && st.status === "playing" && st.you.color === game.turn() && get().viewPly === history.length) {
-        set({ premove: null });
-        get().makeMove(pm);
+        set({ premoves: rest });
+        // Ficou ilegal: descarta a fila inteira (os seguintes dependiam deste).
+        if (!get().makeMove(pm)) set({ premoves: [] });
       }
     },
 
@@ -356,7 +361,7 @@ export const useGame = create<GameStore>()((set, get) => {
 
     newGame: (fen = DEFAULT_FEN, tc = null) => {
       const game = new Game(fen);
-      set({ mode: "local", onlineColor: null, onlineCanMove: false, pendingOnline: 0, premove: null });
+      set({ mode: "local", onlineColor: null, onlineCanMove: false, pendingOnline: 0, premoves: [] });
       sync(game, {
         clock: newClock(tc),
         manualOutcome: null,
@@ -459,7 +464,7 @@ export const useGame = create<GameStore>()((set, get) => {
         set({
           mode: "local", onlineColor: null, onlineCanMove: false, onlineSend: null, pendingOnline: 0,
           game: new Game(), rev: get().rev + 1, history: [], viewPly: 0, outcome: null, drawOffer: null,
-          names: { w: "Player1", b: "Player2" }, manualOutcome: null, meta: freshMeta(), showGameOver: false, clock: null, premove: null,
+          names: { w: "Player1", b: "Player2" }, manualOutcome: null, meta: freshMeta(), showGameOver: false, clock: null, premoves: [],
           lastAction: { type: "other", id: nextId() },
         });
       }

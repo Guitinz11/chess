@@ -2,7 +2,7 @@
 
 import { useCallback, useRef } from "react";
 
-export type SoundType = "move" | "capture" | "check" | "end" | "notify";
+export type SoundType = "move" | "capture" | "check" | "end" | "notify" | "lowtime";
 
 /** Sons simples sintetizados com Web Audio (sem arquivos, funciona offline). */
 export function useSound(enabled: boolean) {
@@ -64,6 +64,10 @@ export function useSound(enabled: boolean) {
           tone(523.25, 0, 0.35, 0.12);
           tone(659.25, 0.12, 0.35, 0.12);
           tone(783.99, 0.24, 0.6, 0.12);
+          break;
+        case "lowtime":
+          tone(1318.5, 0, 0.09, 0.1, "square");
+          tone(1318.5, 0.14, 0.09, 0.1, "square");
           break;
         case "notify":
           tone(659.25, 0, 0.15, 0.08, "sine");

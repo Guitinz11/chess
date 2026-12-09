@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Color, Game } from "@/lib/chess";
 import { materialInfo } from "@/lib/material";
 import { useKeyboardNav } from "@/hooks/useKeyboardNav";
@@ -56,13 +56,22 @@ export function ChessApp() {
   useKeyboardNav();
 
   const { reviewOpen, reviewReady, openReview, badge, extraArrows, evaluation, sandbox } = useReviewOverlay(mounted);
-  useGameSounds();
+  const playSound = useGameSounds();
+  const lowTime = useCallback(() => playSound("lowtime"), [playSound]);
 
   // Carrega a partida salva só no cliente (evita divergência de hidratação).
   useEffect(() => {
     hydrate();
     setMounted(true);
   }, [hydrate]);
+
+  // /local?revisar=1 (vindo do histórico online): abre a revisão direto.
+  useEffect(() => {
+    if (!mounted || !new URLSearchParams(location.search).has("revisar")) return;
+    history.length && openReview();
+    window.history.replaceState(null, "", "/local");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted]);
 
 
   const turn = game.turn();
@@ -101,7 +110,7 @@ export function ChessApp() {
       advantage={adv(c)}
       active={!outcome && turn === c}
       pieceSet={pieceSet}
-      clock={clock ? <LocalClockView color={c} /> : undefined}
+      clock={clock ? <LocalClockView color={c} onLow={lowTime} /> : undefined}
     />
   );
 

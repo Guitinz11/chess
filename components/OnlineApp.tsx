@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Color, Game } from "@/lib/chess";
 import { materialInfo } from "@/lib/material";
 import { useGameSounds } from "@/hooks/useGameSounds";
@@ -9,7 +9,8 @@ import { useKeyboardNav } from "@/hooks/useKeyboardNav";
 import { useReviewOverlay } from "@/hooks/useReviewOverlay";
 import { useSound } from "@/hooks/useSound";
 import { ADD_TIME_MS, MAX_NAME_LENGTH, ROOM_CODE_RE, TimeControl, timeControlTag } from "@/shared/protocol";
-import { useGame } from "@/store/game";
+import { REASON_TEXT, useGame } from "@/store/game";
+import { saveOnlineGame } from "@/lib/onlineHistory";
 import { savedName, tokenFor, useOnline } from "@/store/online";
 import { useReview } from "@/store/review";
 import { useSettings } from "@/store/settings";
@@ -134,6 +135,7 @@ export function OnlineApp({ code: rawCode }: { code: string }) {
   const pieceSet = useSettings((s) => s.pieceSet);
   const sounds = useSettings((s) => s.sounds);
   const play = useSound(sounds);
+  const lowTime = useCallback(() => play("lowtime"), [play]);
 
   useKeyboardNav();
   useGameSounds();
@@ -184,6 +186,29 @@ export function OnlineApp({ code: rawCode }: { code: string }) {
 
   // Sair da página: desconecta (o adversário vê "offline").
   useEffect(() => () => useOnline.getState().leave(), []);
+
+  // Partida terminada: guarda no histórico deste navegador (só jogadores).
+  const savedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!room || !outcome || mode !== "online" || room.you.role !== "player" || !room.you.color) return;
+    const id = `${room.code}-${room.gameNumber}`;
+    if (savedRef.current === id) return;
+    savedRef.current = id;
+    const g = useGame.getState();
+    saveOnlineGame({
+      id,
+      date: room.date,
+      white: g.names.w,
+      black: g.names.b,
+      result: outcome.result,
+      reason: REASON_TEXT[outcome.reason],
+      myColor: room.you.color,
+      timeControl: room.timeControl ? timeControlTag(room.timeControl) : null,
+      moves: g.history.length,
+      pgn: g.exportPgn(),
+      savedAt: Date.now(),
+    });
+  }, [room, outcome, mode]);
 
   // Aviso no título da aba quando é a sua vez e a aba está em segundo plano.
   const myTurnNow = !!room && room.status === "playing" && room.you.color === game.turn();
@@ -317,6 +342,8 @@ export function OnlineApp({ code: rawCode }: { code: string }) {
   const incomingDraw = !!opp && room.drawOffer === opp && playing;
   const incomingRematch = !!opp && room.rematchOffer === opp && room.status === "over";
   const myRematch = !!me && room.rematchOffer === me;
+  const myTakeback = !!me && room.takebackOffer === me;
+  const incomingTakeback = !!opp && room.takebackOffer === opp && playing;
 
   const bar = (c: Color) => (
     <PlayerBar
@@ -327,7 +354,7 @@ export function OnlineApp({ code: rawCode }: { code: string }) {
       active={playing && turn === c}
       pieceSet={pieceSet}
       online={room.players[c]?.connected ?? false}
-      clock={room.timeControl ? <Clock color={c} /> : undefined}
+      clock={room.timeControl ? <Clock color={c} onLow={c === me ? lowTime : undefined} /> : undefined}
     />
   );
 
@@ -342,6 +369,13 @@ export function OnlineApp({ code: rawCode }: { code: string }) {
           ) : (
             <Button onClick={() => setDialog("resign")}>⚑ Desistir</Button>
           )}
+          <Button
+            onClick={() => online.offerTakeback()}
+            disabled={!room.canTakeback}
+            title={myTakeback ? "Pedido enviado" : "Pedir ao adversário para voltar o seu último lance"}
+          >
+            {myTakeback ? "↶ Pedido…" : "↶ Voltar lance"}
+          </Button>
           {room.timeControl && (
             <Button onClick={() => online.addTime()} title={`Dar ${ADD_TIME_MS / 1000} segundos ao adversário`}>
               +{ADD_TIME_MS / 1000} s
@@ -446,6 +480,15 @@ export function OnlineApp({ code: rawCode }: { code: string }) {
                   Aceitar
                 </Button>
                 <Button onClick={() => online.respondDraw(false)}>Recusar</Button>
+              </div>
+            )}
+            {incomingTakeback && (
+              <div className="flex flex-wrap items-center gap-2 rounded-md bg-[#3c3a37] px-3 py-2 text-sm" data-testid="takeback-offer">
+                <span className="flex-1">{oppInfo?.name} pede para voltar o último lance.</span>
+                <Button variant="primary" onClick={() => online.respondTakeback(true)}>
+                  Aceitar
+                </Button>
+                <Button onClick={() => online.respondTakeback(false)}>Recusar</Button>
               </div>
             )}
             {incomingRematch && (

@@ -537,3 +537,73 @@ describe("IP do cliente atrás de proxy", () => {
     expect(await ipOf({ "x-forwarded-for": "1.1.1.1", "cf-connecting-ip": "8.8.8.8" })).not.toMatch(/^(1\.1\.1\.1|8\.8\.8\.8)$/);
   });
 });
+
+describe("voltar lance", () => {
+  it("volta 1 meio-lance quando o adversário ainda não jogou", async () => {
+    const { a, b } = await pair();
+    track(a);
+    track(b);
+    await play(a, b, "e4");
+    await play(b, a, "e5");
+    await play(a, b, "Nf3");
+    const offer = next(b, "game:takeback-offer");
+    a.emit("game:takeback-offer");
+    expect((await offer).from).toBe("w");
+    // Com um pedido pendente, ninguém pede outro.
+    expect((await stateWhere(b, (s) => s.takebackOffer === "w")).canTakeback).toBe(false);
+    b.emit("game:takeback-response", { accept: true });
+    const s = await stateWhere(a, (s) => s.moves.length === 2);
+    expect(s.fen.split(" ")[1]).toBe("w");
+    expect(s.takebackOffer).toBeNull();
+    expect(s.chat.at(-1)?.text).toMatch(/voltar o lance/);
+    // Joga outro lance no lugar e pode pedir de novo.
+    mirror.undo();
+    await play(a, b, "Nc3");
+    expect((await stateWhere(a, (s) => s.moves.length === 3)).canTakeback).toBe(true);
+  });
+
+  it("volta 2 meio-lances quando o adversário já respondeu", async () => {
+    const { a, b } = await pair({ initial: 60, increment: 0 });
+    track(a);
+    track(b);
+    await play(a, b, "e4");
+    await play(b, a, "e5");
+    await play(a, b, "Nf3");
+    await play(b, a, "Nc6");
+    a.emit("game:takeback-offer");
+    await stateWhere(b, (s) => s.takebackOffer === "w");
+    b.emit("game:takeback-response", { accept: true });
+    const s = await stateWhere(a, (s) => s.moves.length === 2);
+    expect(s.fen.split(" ")[1]).toBe("w");
+    expect(s.clock?.running).toBe("w"); // relógio de quem pediu volta a correr
+  });
+
+  it("recusado: não pode pedir de novo na mesma posição", async () => {
+    const { a, b } = await pair();
+    track(a);
+    track(b);
+    await play(a, b, "e4");
+    a.emit("game:takeback-offer");
+    await stateWhere(b, (s) => s.takebackOffer === "w");
+    // A também precisa ter visto o pedido; senão o estado antigo dele (sem pedido) satisfaz a espera abaixo.
+    await stateWhere(a, (s) => s.takebackOffer === "w");
+    b.emit("game:takeback-response", { accept: false });
+    const s = await stateWhere(a, (s) => s.takebackOffer === null && s.moves.length === 1);
+    expect(s.canTakeback).toBe(false);
+    const err = next(a, "error");
+    a.emit("game:takeback-offer");
+    expect((await err).message).toMatch(/voltar lance/);
+  });
+
+  it("não pede antes de jogar e um lance cancela o pedido", async () => {
+    const { a, b, state } = await pair();
+    expect(state.canTakeback).toBe(false);
+    track(a);
+    track(b);
+    await play(a, b, "e4");
+    a.emit("game:takeback-offer");
+    await stateWhere(b, (s) => s.takebackOffer === "w");
+    await play(b, a, "e5"); // responder com um lance recusa o pedido
+    expect((await stateWhere(a, (s) => s.moves.length === 2)).takebackOffer).toBeNull();
+  });
+});

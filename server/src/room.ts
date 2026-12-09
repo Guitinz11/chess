@@ -62,6 +62,9 @@ export class Room {
   result: OnlineResult | null = null;
   drawOffer: Color | null = null;
   rematchOffer: Color | null = null;
+  takebackOffer: Color | null = null;
+  /** Nº de meio-lances quando cada cor pediu para voltar lance pela última vez (1 pedido por posição). */
+  private lastTakebackPly: Record<Color, number> = { w: -1, b: -1 };
   chat: ChatMessage[] = [];
   lastActivity: number;
   date: string;
@@ -281,6 +284,7 @@ export class Room {
     this.result = result;
     this.drawOffer = null;
     this.rematchOffer = null;
+    this.takebackOffer = null;
     this.touch();
   }
 
@@ -309,6 +313,7 @@ export class Room {
     if (!m) return { ok: false, error: "Lance ilegal." };
 
     this.drawOffer = null;
+    this.takebackOffer = null;
     if (this.timeControl) {
       if (this.running === color) {
         const comp = Math.min(Math.max(0, lagMs), LAG_COMP_MAX_MS, this.now() - this.since);
@@ -331,6 +336,50 @@ export class Room {
     if (this.status !== "playing") return { ok: false, error: "A partida não está em andamento." };
     const winner = opposite(color);
     this.finish({ result: winner === "w" ? "1-0" : "0-1", reason: "resign", winner });
+    return { ok: true };
+  }
+
+  // ---------------------------------------------------------------- voltar lance
+
+  canTakeback(color: Color): boolean {
+    return (
+      this.status === "playing" &&
+      !!this.seats[color] &&
+      this.takebackOffer === null &&
+      this.game.history().some((m) => m.color === color) &&
+      this.lastTakebackPly[color] !== this.plies
+    );
+  }
+
+  offerTakeback(color: Color): ActionResult {
+    if (!this.canTakeback(color)) return { ok: false, error: "Não é possível pedir para voltar lance agora." };
+    this.takebackOffer = color;
+    this.lastTakebackPly[color] = this.plies;
+    this.touch();
+    return { ok: true };
+  }
+
+  /** Aceito: volta até ser a vez de quem pediu (1 ou 2 meio-lances). O tempo gasto não volta. */
+  respondTakeback(color: Color, accept: boolean): ActionResult {
+    const requester = opposite(color);
+    if (this.status !== "playing" || this.takebackOffer !== requester) return { ok: false, error: "Não há pedido para voltar lance." };
+    this.takebackOffer = null;
+    if (!accept) {
+      this.touch();
+      return { ok: true };
+    }
+    const undo = this.game.turn() === requester ? 2 : 1;
+    for (let i = 0; i < undo; i++) this.game.undo();
+    // Posição nova: o controle "1 pedido por posição" recomeça (o nº de lances vai se repetir).
+    this.lastTakebackPly = { w: -1, b: -1 };
+    this.drawOffer = null;
+    if (this.timeControl) {
+      this.stopClock();
+      // Sem lances, nenhum relógio corre (como no início da partida).
+      if (this.plies > 0) this.startClock(this.game.turn());
+    }
+    this.scheduleAbort();
+    this.addChat("system", "Sistema", `${this.seats[color]!.name} aceitou voltar o lance.`);
     return { ok: true };
   }
 
@@ -405,6 +454,8 @@ export class Room {
     this.result = null;
     this.drawOffer = null;
     this.rematchOffer = null;
+    this.takebackOffer = null;
+    this.lastTakebackPly = { w: -1, b: -1 };
     this.status = "playing";
     this.date = pgnDate(new Date(this.now()));
     this.resetClock();
@@ -442,6 +493,8 @@ export class Room {
       result: this.result,
       drawOffer: this.drawOffer,
       rematchOffer: this.rematchOffer,
+      takebackOffer: this.takebackOffer,
+      canTakeback: viewer.color ? this.canTakeback(viewer.color) : false,
       canOfferDraw: viewer.color ? this.canOfferDraw(viewer.color) : false,
       canClaim: viewer.color ? this.canClaim(viewer.color) : false,
       canAbort: viewer.color ? this.canAbort(viewer.color) : false,
