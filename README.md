@@ -54,14 +54,18 @@ Copie `.env.example` para `.env.local` (frontend) e/ou defina as variáveis no a
 ## Estrutura
 
 ```
-app/              página inicial (/), jogo local (/local), sala online (/sala/[code])
+app/              página inicial (/), jogo local (/local), sala online (/sala/[code]),
+                  histórico (/partidas), livro de aberturas (/aberturas, /aberturas/[id])
 components/       Board, Piece, Arrows, MovePanel, PlayerBar, Clock, Chat, Home,
-                  ChessApp (local), OnlineApp (online), modais e painel de revisão
+                  ChessApp (local), OnlineApp (online), modais e painel de revisão;
+                  openings/ (lista e página de estudo do Livro de Aberturas)
 hooks/            useSound, useGameSounds, useKeyboardNav, useReviewOverlay
 store/            game.ts (partida), online.ts (conexão Socket.IO), settings.ts, review.ts
 shared/chess/     motor de xadrez puro (cliente e servidor), com testes em __tests__/
 shared/protocol.ts  tipos dos eventos Socket.IO e constantes do modo online
 lib/chess/        reexporta shared/chess (compatibilidade)
+lib/openingBook.ts  tipos, leitura (SAN) e validação do Livro de Aberturas
+data/             livro-de-aberturas.json (dados do Livro de Aberturas)
 lib/analysis/     revisão: wrapper UCI do Stockfish, classificação, precisão e aberturas
 server/           servidor online (workspace npm): src/room.ts (regras da sala e relógio),
                   src/server.ts (Socket.IO, validação, limites), test/ e Dockerfile
@@ -207,6 +211,7 @@ Análise local com o **Stockfish 19** (WebAssembly, build "lite" single-thread, 
   - A perda de win% de quem moveu define a classificação. Os limites ficam em `lib/analysis/constants.ts`.
   - As regras de Brilhante, Ótimo e Perdeu estão documentadas em `lib/analysis/classify.ts`.
 - **Precisão** por jogador: `103.1668 * exp(-0.04354 * perdaMedia) - 3.1669`, limitada entre 0 e 100.
+- **Rating da partida** por jogador: estimativa do nível de jogo naquela partida, interpolada a partir da precisão pela tabela `RATING_BY_ACCURACY` (`lib/analysis/constants.ts`), arredondada de 50 em 50. Precisa de pelo menos 5 lances fora da teoria; com menos, mostra "—". Não é um rating oficial.
 - **Livro de aberturas**: `public/openings.json`, gerado a partir do dataset [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0) com `npm run build:openings`. Mostra o nome da abertura e marca os lances de teoria.
 - A tela mostra:
   - resumo com precisão e contagem por tipo de lance;
@@ -219,6 +224,20 @@ Análise local com o **Stockfish 19** (WebAssembly, build "lite" single-thread, 
   - lista de lances colorida pela classificação.
 - A análise fica salva no `localStorage` junto com a partida e não é refeita ao recarregar.
 - Em Ajustes há a opção "Notação em português" (R, D, T, B, C), ligada por padrão. O PGN exportado continua em inglês, que é o padrão.
+
+## Livro de Aberturas
+
+Seção de estudo 100% local, lida de `data/livro-de-aberturas.json` (40 aberturas em 6 categorias, com linha principal e variantes em SAN). Não faz chamadas de rede; as páginas são geradas no build.
+
+- **/aberturas**: lista agrupada pelas categorias do JSON, com busca por nome (pt ou en), variante ou ECO, e filtros por dificuldade e estilo.
+- **/aberturas/[id]**: nome, ECO, resumo, ideias principais e um tabuleiro interativo.
+  - Navegação com ⏮ ◀ ▶ ⏭, setas do teclado (← → para um lance, ↑ ↓ para início e fim) e autoplay.
+  - Lista de variantes: um clique carrega a linha no tabuleiro e mostra a nota.
+  - Destaque do último lance e botão para inverter o tabuleiro.
+  - **Jogar esta abertura**: começa uma partida local a partir da posição mostrada (FEN), com o tempo escolhido em Ajustes.
+  - **Praticar ♔ / ♚**: você joga os lances de um lado e o app joga os do outro. No primeiro erro mostra qual peça mover; no segundo, mostra o lance com uma seta.
+- Cada linha é lida pelo motor do projeto ao carregar. Um lance ilegal gera um `console.error` com a abertura, a linha e o lance, e a linha é mostrada até o lance anterior.
+- `lib/__tests__/openingBook.test.ts` valida todas as linhas do JSON, os ids e as categorias.
 
 ### Licença do Stockfish
 

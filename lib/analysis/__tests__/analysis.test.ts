@@ -186,3 +186,20 @@ describe("buildReview (sem engine)", () => {
     expect(r.positions).toHaveLength(8);
   });
 });
+
+describe("rating estimado", () => {
+  it("cresce com a precisão e usa a tabela", async () => {
+    const { estimateRating } = await import("../classify");
+    expect(estimateRating(80, 20)).toBe(1500);
+    expect(estimateRating(90, 20)).toBe(2150);
+    expect(estimateRating(100, 20)).toBe(3200);
+    expect(estimateRating(0, 20)).toBe(100);
+    expect(estimateRating(77.5, 20)).toBe(1400); // entre 75 (1250) e 80 (1500), arredondado de 50 em 50
+    const values = [30, 50, 65, 72, 84, 91, 97].map((a) => estimateRating(a, 20)!);
+    expect([...values].sort((a, b) => a - b)).toEqual(values);
+  });
+  it("sem estimativa com poucos lances fora da teoria", async () => {
+    const { estimateRating } = await import("../classify");
+    expect(estimateRating(95, 4)).toBeNull();
+  });
+});

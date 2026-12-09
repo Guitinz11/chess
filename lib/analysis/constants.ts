@@ -48,3 +48,26 @@ export type AnalysisLevel = keyof typeof ANALYSIS_DEPTH;
 
 /** Limite de tempo por posição (ms), para não travar em posições complexas. */
 export const MAX_MOVETIME_MS = 15000;
+
+/**
+ * Rating estimado da partida a partir da precisão (interpolação linear entre os pontos).
+ * Calibração aproximada pela relação observada entre precisão e rating em partidas rápidas;
+ * é uma estimativa de "como jogou nesta partida", não um rating oficial.
+ */
+export const RATING_BY_ACCURACY: [accuracy: number, rating: number][] = [
+  [0, 100],
+  [40, 250],
+  [50, 400],
+  [60, 700],
+  [70, 1000],
+  [75, 1250],
+  [80, 1500],
+  [85, 1800],
+  [90, 2150],
+  [93, 2450],
+  [96, 2750],
+  [98, 3000],
+  [100, 3200],
+];
+/** Mínimo de lances fora da teoria para estimar o rating de um jogador. */
+export const RATING_MIN_MOVES = 5;

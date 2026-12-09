@@ -3,7 +3,7 @@
  * Nada aqui depende do engine, para poder ser testado com casos fixos.
  */
 import { Color, Game, Move, PieceType } from "../chess";
-import { BRILLIANT, GREAT_GAP, LOSS_THRESHOLDS, MATE_CP, MISS, WIN_COEFFICIENT } from "./constants";
+import { BRILLIANT, GREAT_GAP, LOSS_THRESHOLDS, MATE_CP, MISS, RATING_BY_ACCURACY, RATING_MIN_MOVES, WIN_COEFFICIENT } from "./constants";
 import type { Classification, Evaluation } from "./types";
 
 const VALUE: Record<PieceType, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
@@ -157,4 +157,20 @@ export function formatEval(e: Evaluation): string {
   }
   const v = (e.cp ?? 0) / 100;
   return `${v > 0 ? "+" : v < 0 ? "" : ""}${v.toFixed(1)}`.replace("-0.0", "0.0");
+}
+
+/**
+ * Rating estimado de um jogador nesta partida, a partir da precisão (RATING_BY_ACCURACY).
+ * null quando há poucos lances fora da teoria para uma estimativa razoável.
+ */
+export function estimateRating(accuracy: number, movesOutOfBook: number): number | null {
+  if (movesOutOfBook < RATING_MIN_MOVES) return null;
+  const t = RATING_BY_ACCURACY;
+  const a = Math.max(0, Math.min(100, accuracy));
+  for (let i = 1; i < t.length; i++) {
+    const [a0, r0] = t[i - 1];
+    const [a1, r1] = t[i];
+    if (a <= a1) return Math.round((r0 + ((a - a0) / (a1 - a0)) * (r1 - r0)) / 50) * 50;
+  }
+  return t[t.length - 1][1];
 }

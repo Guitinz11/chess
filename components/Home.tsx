@@ -123,6 +123,13 @@ export function Home() {
                   <span className="text-sm text-[#9e9d9b]">Digite o código que você recebeu</span>
                 </span>
               </button>
+              <Link href="/aberturas" className={CARD}>
+                <span className="text-3xl" aria-hidden>📖</span>
+                <span>
+                  <span className="block text-lg font-bold text-white">Livro de Aberturas</span>
+                  <span className="text-sm text-[#9e9d9b]">Estude e pratique as principais aberturas</span>
+                </span>
+              </Link>
               <Link href="/partidas" className="mt-1 text-center text-sm text-[#9e9d9b] hover:text-white hover:underline">
                 Minhas partidas online →
               </Link>

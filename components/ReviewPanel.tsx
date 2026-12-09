@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { ANALYSIS_DEPTH, CLASSIFICATIONS, Classification, formatEval } from "@/lib/analysis";
+import { ANALYSIS_DEPTH, CLASSIFICATIONS, Classification, estimateRating, formatEval, RATING_MIN_MOVES } from "@/lib/analysis";
 import { localizeSan } from "@/lib/notation";
 import { useGame } from "@/store/game";
 import { useReview } from "@/store/review";
@@ -174,6 +174,23 @@ export function ReviewPanel() {
           <span className="rounded bg-[#403d39] px-3 py-1 text-center text-lg font-extrabold text-white" data-testid="accuracy-b">
             {review.accuracy.b.toFixed(1)}
           </span>
+          <span className="font-semibold text-white" title="Estimativa do nível de jogo nesta partida, calculada a partir da precisão. Não é um rating oficial.">
+            Rating da partida
+          </span>
+          {(["w", "b"] as const).map((c) => {
+            const outOfBook = review.moves.filter((m) => m.color === c && m.classification !== "book").length;
+            const r = estimateRating(review.accuracy[c], outOfBook);
+            return (
+              <span
+                key={c}
+                className="text-center text-base font-extrabold text-[#f0c868]"
+                data-testid={`rating-${c}`}
+                title={r === null ? `Poucos lances fora da teoria (mínimo ${RATING_MIN_MOVES}) para estimar` : "Estimativa a partir da precisão"}
+              >
+                {r ?? "—"}
+              </span>
+            );
+          })}
           {CLASSIFICATIONS.map((c) => (
             <div key={c} className="contents">
               <span className="flex items-center gap-2 text-[#c3c2c1]">

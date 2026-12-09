@@ -1,0 +1,797 @@
+{
+  "titulo": "Livro de Aberturas e Defesas",
+  "versao": "1.0",
+  "idioma": "pt-BR",
+  "observacao": "Os lances estao em notacao SAN. Cada abertura traz a linha principal e as variantes mais jogadas. Para a lista completa (milhares de nomes), use o dataset chess-openings do Lichess.",
+  "categorias": [
+    { "id": "abertas", "nome": "Jogos Abertos (1.e4 e5)", "descricao": "Posicoes abertas e taticas, com rapido desenvolvimento e ataque ao centro." },
+    { "id": "semiabertas", "nome": "Defesas Semiabertas (1.e4, sem ...e5)", "descricao": "As pretas evitam 1...e5 e criam jogo assimetrico." },
+    { "id": "fechadas", "nome": "Jogos Fechados (1.d4 d5)", "descricao": "Jogo posicional, com manobras e disputa por casas centrais." },
+    { "id": "indianas", "nome": "Defesas Indianas (1.d4 Nf6)", "descricao": "As pretas controlam o centro a distancia e contra-atacam depois." },
+    { "id": "flanco", "nome": "Aberturas de Flanco", "descricao": "As brancas evitam 1.e4 e 1.d4 e controlam o centro com pecas e flancos." },
+    { "id": "outras", "nome": "Outras Defesas e Aberturas", "descricao": "Sistemas menos comuns, mas com ideias proprias." }
+  ],
+  "aberturas": [
+    {
+      "id": "ruy-lopez",
+      "nome": "Abertura Espanhola (Ruy Lopez)",
+      "nomeEn": "Ruy Lopez",
+      "eco": "C60-C99",
+      "categoria": "abertas",
+      "lances": "1.e4 e5 2.Nf3 Nc6 3.Bb5",
+      "dificuldade": 3,
+      "estilo": "posicional",
+      "resumo": "Uma das aberturas mais antigas e respeitadas. O bispo pressiona o cavalo que defende o peao de e5, criando tensao de longo prazo.",
+      "ideias": [
+        "Pressionar o cavalo de c6 para enfraquecer a defesa de e5.",
+        "Rocar cedo e preparar c3 e d4 para ocupar o centro.",
+        "Manobrar com o cavalo para g3 e f5 ou d5."
+      ],
+      "variantes": [
+        { "nome": "Defesa Morphy (Fechada)", "eco": "C78-C99", "lances": "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 d6 8.c3 O-O 9.h3", "nota": "A linha principal. Jogo estrategico e rico." },
+        { "nome": "Defesa Berlim", "eco": "C65-C67", "lances": "1.e4 e5 2.Nf3 Nc6 3.Bb5 Nf6 4.O-O Nxe4 5.d4 Nd6 6.Bxc6 dxc6 7.dxe5 Nf5 8.Qxd8+ Kxd8", "nota": "Muito solida. Troca as damas cedo e leva a um final favoravel as pretas se bem jogado. Conhecida como o Muro de Berlim." },
+        { "nome": "Ataque Marshall", "eco": "C89", "lances": "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 O-O 8.c3 d5 9.exd5 Nxd5 10.Nxe5 Nxe5 11.Rxe5 c6", "nota": "As pretas sacrificam um peao por ataque ao rei branco." },
+        { "nome": "Variante da Troca", "eco": "C68-C69", "lances": "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Bxc6 dxc6 5.O-O", "nota": "As brancas estragam a estrutura de peoes das pretas, mas cedem o par de bispos." },
+        { "nome": "Defesa Schliemann", "eco": "C63", "lances": "1.e4 e5 2.Nf3 Nc6 3.Bb5 f5", "nota": "Uma defesa agressiva e arriscada." }
+      ]
+    },
+    {
+      "id": "italiana",
+      "nome": "Abertura Italiana",
+      "nomeEn": "Italian Game",
+      "eco": "C50-C59",
+      "categoria": "abertas",
+      "lances": "1.e4 e5 2.Nf3 Nc6 3.Bc4",
+      "dificuldade": 1,
+      "estilo": "tatico",
+      "resumo": "Desenvolve o bispo para uma diagonal agressiva apontada para f7. Otima para iniciantes pelo jogo natural e cheio de armadilhas.",
+      "ideias": [
+        "Apontar o bispo para f7, o ponto fraco das pretas.",
+        "Preparar c3 e d4 para dominar o centro.",
+        "Roque curto rapido e desenvolvimento harmonioso."
+      ],
+      "variantes": [
+        { "nome": "Giuoco Piano", "eco": "C53-C54", "lances": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+", "nota": "Linha classica de ataque ao centro." },
+        { "nome": "Giuoco Pianissimo", "eco": "C54", "lances": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d3", "nota": "Versao calma e estrategica, muito popular entre os mestres." },
+        { "nome": "Gambito Evans", "eco": "C51-C52", "lances": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.b4 Bxb4 5.c3 Ba5 6.d4", "nota": "As brancas oferecem um peao por tempo e centro." },
+        { "nome": "Defesa dos Dois Cavalos", "eco": "C55-C59", "lances": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 4.Ng5 d5 5.exd5 Na5", "nota": "Linha tatica e afiada para as pretas." },
+        { "nome": "Ataque Fried Liver", "eco": "C57", "lances": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 4.Ng5 d5 5.exd5 Nxd5 6.Nxf7", "nota": "Sacrificio classico de cavalo em f7. Muito perigoso para as pretas." }
+      ]
+    },
+    {
+      "id": "escocesa",
+      "nome": "Abertura Escocesa",
+      "nomeEn": "Scotch Game",
+      "eco": "C44-C45",
+      "categoria": "abertas",
+      "lances": "1.e4 e5 2.Nf3 Nc6 3.d4",
+      "dificuldade": 2,
+      "estilo": "tatico",
+      "resumo": "As brancas abrem o centro imediatamente, trocando o peao de d4 por um peao preto e ganhando espaco e atividade.",
+      "ideias": [
+        "Abrir o centro rapidamente com 3.d4.",
+        "Ganhar espaco e atividade para as pecas.",
+        "Evitar as longas linhas teoricas da Espanhola."
+      ],
+      "variantes": [
+        { "nome": "Linha principal com 4...Nf6", "eco": "C45", "lances": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nf6 5.Nxc6 bxc6 6.e5 Qe7 7.Qe2 Nd5 8.c4", "nota": "Jogo tatico com as pretas pressionando e5." },
+        { "nome": "Variante com 4...Bc5", "eco": "C45", "lances": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Bc5", "nota": "As pretas desenvolvem rapido e ameacam o cavalo de d4." }
+      ]
+    },
+    {
+      "id": "petrov",
+      "nome": "Defesa Petrov (Russa)",
+      "nomeEn": "Petrov's Defence",
+      "eco": "C42-C43",
+      "categoria": "abertas",
+      "lances": "1.e4 e5 2.Nf3 Nf6",
+      "dificuldade": 2,
+      "estilo": "solido",
+      "resumo": "Em vez de defender o peao, as pretas contra-atacam o peao de e4. Muito solida e dificil de vencer, popular entre quem quer empatar ou jogar sem riscos.",
+      "ideias": [
+        "Contra-atacar e4 em vez de defender e5.",
+        "Chegar a posicoes simetricas e solidas.",
+        "Desenvolver rapido e rocar."
+      ],
+      "variantes": [
+        { "nome": "Linha principal", "eco": "C42", "lances": "1.e4 e5 2.Nf3 Nf6 3.Nxe5 d6 4.Nf3 Nxe4 5.d4 d5 6.Bd3", "nota": "Posicao simetrica e equilibrada." }
+      ]
+    },
+    {
+      "id": "philidor",
+      "nome": "Defesa Philidor",
+      "nomeEn": "Philidor Defence",
+      "eco": "C41",
+      "categoria": "abertas",
+      "lances": "1.e4 e5 2.Nf3 d6",
+      "dificuldade": 2,
+      "estilo": "solido",
+      "resumo": "As pretas defendem e5 com um peao, formando uma estrutura firme, mas um pouco passiva.",
+      "ideias": [
+        "Manter o peao de e5 protegido por d6.",
+        "Montar uma estrutura compacta e esperar o ataque branco.",
+        "Contra-atacar com ...f5 ou ...c6 conforme o caso."
+      ],
+      "variantes": [
+        { "nome": "Variante Hanham", "eco": "C41", "lances": "1.e4 e5 2.Nf3 d6 3.d4 Nf6 4.Nc3 Nbd7 5.Bc4 Be7", "nota": "Montagem classica das pretas." }
+      ]
+    },
+    {
+      "id": "gambito-rei",
+      "nome": "Gambito do Rei",
+      "nomeEn": "King's Gambit",
+      "eco": "C30-C39",
+      "categoria": "abertas",
+      "lances": "1.e4 e5 2.f4",
+      "dificuldade": 3,
+      "estilo": "tatico",
+      "resumo": "A abertura romantica por excelencia. As brancas sacrificam um peao para abrir a coluna f e atacar com rapidez.",
+      "ideias": [
+        "Desviar o peao de e5 e dominar o centro.",
+        "Usar a coluna f aberta para atacar.",
+        "Aceitar riscos em troca de iniciativa."
+      ],
+      "variantes": [
+        { "nome": "Gambito Aceito: Kieseritzky", "eco": "C39", "lances": "1.e4 e5 2.f4 exf4 3.Nf3 g5 4.h4 g4 5.Ne5", "nota": "Linha classica e muito afiada." },
+        { "nome": "Gambito Recusado", "eco": "C30", "lances": "1.e4 e5 2.f4 Bc5 3.Nf3 d6", "nota": "As pretas recusam e desenvolvem com seguranca." },
+        { "nome": "Contra-Gambito Falkbeer", "eco": "C31", "lances": "1.e4 e5 2.f4 d5 3.exd5 e4", "nota": "As pretas contra-atacam de imediato no centro." }
+      ]
+    },
+    {
+      "id": "quatro-cavalos",
+      "nome": "Abertura dos Quatro Cavalos",
+      "nomeEn": "Four Knights Game",
+      "eco": "C46-C49",
+      "categoria": "abertas",
+      "lances": "1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6",
+      "dificuldade": 1,
+      "estilo": "posicional",
+      "resumo": "Desenvolvimento simetrico e natural, onde os dois lados colocam os cavalos em suas melhores casas.",
+      "ideias": [
+        "Desenvolver rapido e de forma simetrica.",
+        "Buscar uma pequena vantagem a longo prazo.",
+        "Jogo sem muita teoria."
+      ],
+      "variantes": [
+        { "nome": "Variante Espanhola", "eco": "C48", "lances": "1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.Bb5 Bb4 5.O-O O-O 6.d3 d6 7.Bg5 Bxc3 8.bxc3 Qe7", "nota": "Linha principal, estrategica." }
+      ]
+    },
+    {
+      "id": "viena",
+      "nome": "Abertura Viena",
+      "nomeEn": "Vienna Game",
+      "eco": "C25-C29",
+      "categoria": "abertas",
+      "lances": "1.e4 e5 2.Nc3",
+      "dificuldade": 2,
+      "estilo": "tatico",
+      "resumo": "As brancas desenvolvem o cavalo primeiro, deixando aberta a opcao do avanco f4.",
+      "ideias": [
+        "Preparar o avanco f2-f4 sem arriscar o peao.",
+        "Manter flexibilidade entre ataque e jogo posicional.",
+        "Evitar as linhas mais teoricas."
+      ],
+      "variantes": [
+        { "nome": "Gambito Viena", "eco": "C29", "lances": "1.e4 e5 2.Nc3 Nf6 3.f4 d5 4.fxe5 Nxe4 5.Nf3", "nota": "Jogo agudo com chances para os dois lados." }
+      ]
+    },
+    {
+      "id": "gambito-danes",
+      "nome": "Gambito Dinamarques",
+      "nomeEn": "Danish Gambit",
+      "eco": "C21-C22",
+      "categoria": "abertas",
+      "lances": "1.e4 e5 2.d4 exd4 3.c3",
+      "dificuldade": 2,
+      "estilo": "tatico",
+      "resumo": "As brancas sacrificam um ou dois peoes por desenvolvimento rapido e bispos apontados para o rei preto.",
+      "ideias": [
+        "Sacrificar peoes por atividade das pecas.",
+        "Apontar os dois bispos contra o roque das pretas.",
+        "Funciona bem em partidas rapidas."
+      ],
+      "variantes": [
+        { "nome": "Linha principal", "eco": "C21", "lances": "1.e4 e5 2.d4 exd4 3.c3 dxc3 4.Bc4 cxb2 5.Bxb2", "nota": "Dois peoes de gambito por ataque." }
+      ]
+    },
+    {
+      "id": "ponziani",
+      "nome": "Abertura Ponziani",
+      "nomeEn": "Ponziani Opening",
+      "eco": "C44",
+      "categoria": "abertas",
+      "lances": "1.e4 e5 2.Nf3 Nc6 3.c3",
+      "dificuldade": 2,
+      "estilo": "posicional",
+      "resumo": "As brancas preparam d4 com apoio do peao de c3, mas tiram a casa natural do cavalo.",
+      "ideias": [
+        "Construir um centro com c3 e d4.",
+        "Evitar a teoria da Espanhola e da Italiana.",
+        "Surpreender o adversario."
+      ],
+      "variantes": [
+        { "nome": "Linha principal", "eco": "C44", "lances": "1.e4 e5 2.Nf3 Nc6 3.c3 d5 4.Qa4 f6", "nota": "Resposta mais precisa das pretas." }
+      ]
+    },
+    {
+      "id": "siciliana",
+      "nome": "Defesa Siciliana",
+      "nomeEn": "Sicilian Defence",
+      "eco": "B20-B99",
+      "categoria": "semiabertas",
+      "lances": "1.e4 c5",
+      "dificuldade": 3,
+      "estilo": "dinamico",
+      "resumo": "A resposta mais popular e combativa a 1.e4. As pretas criam um jogo assimetrico e lutam pela vitoria desde o inicio.",
+      "ideias": [
+        "Trocar o peao de c5 pelo peao central branco de d4.",
+        "Ganhar a coluna c semiaberta para atacar no flanco da dama.",
+        "Buscar contra-ataque enquanto as brancas atacam no flanco do rei."
+      ],
+      "variantes": [
+        { "nome": "Variante Najdorf", "eco": "B90-B99", "lances": "1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 a6", "nota": "A variante mais famosa e teorica. Muito jogada por campeoes." },
+        { "nome": "Variante Dragao", "eco": "B70-B79", "lances": "1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 g6", "nota": "O bispo fianquetado em g7 domina a grande diagonal. Muito afiada." },
+        { "nome": "Variante Scheveningen", "eco": "B80-B89", "lances": "1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 e6", "nota": "Estrutura solida com peoes em d6 e e6." },
+        { "nome": "Variante Sveshnikov", "eco": "B33", "lances": "1.e4 c5 2.Nf3 Nc6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 e5", "nota": "As pretas aceitam um peao atrasado em d6 em troca de atividade." },
+        { "nome": "Variante Taimanov", "eco": "B44-B49", "lances": "1.e4 c5 2.Nf3 e6 3.d4 cxd4 4.Nxd4 Nc6", "nota": "Flexivel e rica em ideias." },
+        { "nome": "Variante Kan", "eco": "B41-B43", "lances": "1.e4 c5 2.Nf3 e6 3.d4 cxd4 4.Nxd4 a6", "nota": "Sistema flexivel e solido." },
+        { "nome": "Variante Alapin", "eco": "B22", "lances": "1.e4 c5 2.c3", "nota": "As brancas evitam a teoria pesada e preparam d4." },
+        { "nome": "Siciliana Fechada", "eco": "B23-B26", "lances": "1.e4 c5 2.Nc3", "nota": "Jogo estrategico, evitando a abertura do centro." },
+        { "nome": "Gambito Smith-Morra", "eco": "B21", "lances": "1.e4 c5 2.d4 cxd4 3.c3", "nota": "Gambito de peao por desenvolvimento." },
+        { "nome": "Ataque Rossolimo", "eco": "B30-B31", "lances": "1.e4 c5 2.Nf3 Nc6 3.Bb5", "nota": "Evita as linhas principais com uma estrutura distinta." }
+      ]
+    },
+    {
+      "id": "francesa",
+      "nome": "Defesa Francesa",
+      "nomeEn": "French Defence",
+      "eco": "C00-C19",
+      "categoria": "semiabertas",
+      "lances": "1.e4 e6",
+      "dificuldade": 2,
+      "estilo": "posicional",
+      "resumo": "As pretas constroem uma estrutura solida e contra-atacam o centro com ...d5 e ...c5. Tem a famosa desvantagem do bispo de c8, que fica preso.",
+      "ideias": [
+        "Atacar o centro branco com ...d5 e depois ...c5.",
+        "Aproveitar a solidez da estrutura de peoes.",
+        "Resolver o problema do bispo de casas claras."
+      ],
+      "variantes": [
+        { "nome": "Variante do Avanco", "eco": "C02-C06", "lances": "1.e4 e6 2.d4 d5 3.e5", "nota": "As brancas ganham espaco e as pretas atacam a base d4." },
+        { "nome": "Variante da Troca", "eco": "C01", "lances": "1.e4 e6 2.d4 d5 3.exd5 exd5", "nota": "Simetrica e tranquila." },
+        { "nome": "Variante Tarrasch", "eco": "C03-C09", "lances": "1.e4 e6 2.d4 d5 3.Nd2", "nota": "Evita a cravada em b4 e mantem solidez." },
+        { "nome": "Variante Winawer", "eco": "C15-C19", "lances": "1.e4 e6 2.d4 d5 3.Nc3 Bb4", "nota": "Complicada e muito estrategica." },
+        { "nome": "Variante Classica", "eco": "C11-C14", "lances": "1.e4 e6 2.d4 d5 3.Nc3 Nf6", "nota": "Linha tradicional e equilibrada." }
+      ]
+    },
+    {
+      "id": "caro-kann",
+      "nome": "Defesa Caro-Kann",
+      "nomeEn": "Caro-Kann Defence",
+      "eco": "B10-B19",
+      "categoria": "semiabertas",
+      "lances": "1.e4 c6",
+      "dificuldade": 1,
+      "estilo": "solido",
+      "resumo": "Uma defesa muito solida: as pretas preparam ...d5 sem enfraquecer a estrutura e com o bispo de c8 livre para sair.",
+      "ideias": [
+        "Preparar ...d5 apoiado pelo peao de c6.",
+        "Tirar o bispo de casas claras antes de fechar com ...e6.",
+        "Chegar a finais confortaveis."
+      ],
+      "variantes": [
+        { "nome": "Variante Classica", "eco": "B18-B19", "lances": "1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Bf5", "nota": "A linha principal." },
+        { "nome": "Variante do Avanco", "eco": "B12", "lances": "1.e4 c6 2.d4 d5 3.e5 Bf5", "nota": "As brancas ganham espaco. As pretas colocam o bispo fora da cadeia de peoes." },
+        { "nome": "Ataque Panov", "eco": "B13-B14", "lances": "1.e4 c6 2.d4 d5 3.exd5 cxd5 4.c4", "nota": "Cria peao isolado e jogo ativo." }
+      ]
+    },
+    {
+      "id": "escandinava",
+      "nome": "Defesa Escandinava",
+      "nomeEn": "Scandinavian Defence",
+      "eco": "B01",
+      "categoria": "semiabertas",
+      "lances": "1.e4 d5",
+      "dificuldade": 1,
+      "estilo": "direto",
+      "resumo": "As pretas atacam o peao de e4 imediatamente. Simples de aprender, mas a dama sai cedo e pode virar alvo.",
+      "ideias": [
+        "Desafiar o centro branco desde o primeiro lance.",
+        "Recapturar com a dama ou com o cavalo.",
+        "Desenvolver as pecas rapidamente."
+      ],
+      "variantes": [
+        { "nome": "Linha principal com 3...Qa5", "eco": "B01", "lances": "1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5", "nota": "A dama recua para a5." },
+        { "nome": "Variante Moderna", "eco": "B01", "lances": "1.e4 d5 2.exd5 Nf6", "nota": "As pretas recuperam o peao depois, evitando expor a dama." }
+      ]
+    },
+    {
+      "id": "alekhine",
+      "nome": "Defesa Alekhine",
+      "nomeEn": "Alekhine's Defence",
+      "eco": "B02-B05",
+      "categoria": "semiabertas",
+      "lances": "1.e4 Nf6",
+      "dificuldade": 2,
+      "estilo": "hipermoderno",
+      "resumo": "As pretas provocam o avanco dos peoes brancos, para depois ataca-los como alvos.",
+      "ideias": [
+        "Incentivar as brancas a avancarem os peoes demais.",
+        "Atacar o centro avancado com pecas e contra-ataques.",
+        "Aceitar menos espaco em troca de alvos."
+      ],
+      "variantes": [
+        { "nome": "Variante Classica", "eco": "B03", "lances": "1.e4 Nf6 2.e5 Nd5 3.d4 d6", "nota": "As pretas pressionam o centro branco." }
+      ]
+    },
+    {
+      "id": "pirc",
+      "nome": "Defesa Pirc e Defesa Moderna",
+      "nomeEn": "Pirc Defence / Modern Defence",
+      "eco": "B06-B09",
+      "categoria": "semiabertas",
+      "lances": "1.e4 d6 2.d4 Nf6 3.Nc3 g6",
+      "dificuldade": 2,
+      "estilo": "hipermoderno",
+      "resumo": "As pretas deixam o centro para as brancas e depois o atacam com o bispo em g7 e peoes.",
+      "ideias": [
+        "Fianquetar o bispo e rocar curto.",
+        "Atacar o centro branco com ...c5 ou ...e5.",
+        "Jogo flexivel com muitas transposicoes."
+      ],
+      "variantes": [
+        { "nome": "Ataque Austriaco", "eco": "B09", "lances": "1.e4 d6 2.d4 Nf6 3.Nc3 g6 4.f4", "nota": "As brancas ocupam o centro agressivamente." },
+        { "nome": "Defesa Moderna", "eco": "B06", "lances": "1.e4 g6 2.d4 Bg7 3.Nc3 d6", "nota": "Mesma ideia, com outra ordem de lances." }
+      ]
+    },
+    {
+      "id": "gambito-dama",
+      "nome": "Gambito da Dama",
+      "nomeEn": "Queen's Gambit",
+      "eco": "D06-D69",
+      "categoria": "fechadas",
+      "lances": "1.d4 d5 2.c4",
+      "dificuldade": 2,
+      "estilo": "posicional",
+      "resumo": "Uma das aberturas mais classicas. As brancas oferecem o peao de c4 para ganhar o controle do centro.",
+      "ideias": [
+        "Atacar o peao de d5 com o peao de c4.",
+        "Ganhar controle do centro se as pretas capturarem.",
+        "Desenvolver as pecas harmonicamente."
+      ],
+      "variantes": [
+        { "nome": "Gambito Aceito", "eco": "D20-D29", "lances": "1.d4 d5 2.c4 dxc4 3.Nf3 Nf6 4.e3 e6 5.Bxc4 c5", "nota": "As pretas capturam, mas devem devolver o peao para se desenvolver." },
+        { "nome": "Gambito Recusado (Ortodoxa)", "eco": "D30-D69", "lances": "1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.Bg5 Be7 5.e3 O-O 6.Nf3 Nbd7", "nota": "Linha classica e muito solida." },
+        { "nome": "Defesa Eslava", "eco": "D10-D19", "lances": "1.d4 d5 2.c4 c6 3.Nf3 Nf6 4.Nc3 dxc4 5.a4 Bf5", "nota": "Mantem o bispo de casas claras ativo." },
+        { "nome": "Defesa Semi-Eslava", "eco": "D43-D49", "lances": "1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.Nf3 c6", "nota": "Combina Eslava e Recusado. Muito teorica." },
+        { "nome": "Variante Meran", "eco": "D45-D49", "lances": "1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.Nf3 c6 5.e3 Nbd7 6.Bd3 dxc4 7.Bxc4 b5", "nota": "Jogo agudo e estrategico." },
+        { "nome": "Defesa Tarrasch", "eco": "D32-D34", "lances": "1.d4 d5 2.c4 e6 3.Nc3 c5", "nota": "As pretas jogam por atividade e aceitam um peao isolado." },
+        { "nome": "Defesa Albin", "eco": "D08-D09", "lances": "1.d4 d5 2.c4 e5 3.dxe5 d4", "nota": "Contra-gambito agressivo." }
+      ]
+    },
+    {
+      "id": "londres",
+      "nome": "Sistema Londres",
+      "nomeEn": "London System",
+      "eco": "D02, A46",
+      "categoria": "fechadas",
+      "lances": "1.d4 d5 2.Nf3 Nf6 3.Bf4",
+      "dificuldade": 1,
+      "estilo": "sistema",
+      "resumo": "Um sistema de montagem fixa: as brancas jogam quase os mesmos lances contra qualquer defesa. Facil de aprender.",
+      "ideias": [
+        "Colocar o bispo em f4 antes de fechar com e3.",
+        "Montar a estrutura: peoes em d4, e3 e c3, cavalos em f3 e d2.",
+        "Jogar sem decorar muita teoria."
+      ],
+      "variantes": [
+        { "nome": "Montagem tipica", "eco": "D02", "lances": "1.d4 d5 2.Nf3 Nf6 3.Bf4 c5 4.e3 Nc6 5.c3", "nota": "As brancas completam a estrutura do sistema." }
+      ]
+    },
+    {
+      "id": "colle",
+      "nome": "Sistema Colle",
+      "nomeEn": "Colle System",
+      "eco": "D04-D05",
+      "categoria": "fechadas",
+      "lances": "1.d4 d5 2.Nf3 Nf6 3.e3",
+      "dificuldade": 1,
+      "estilo": "sistema",
+      "resumo": "Sistema solido onde as brancas preparam o avanco e4 para abrir o jogo com ataque ao roque.",
+      "ideias": [
+        "Fechar o bispo de casas claras para depois liberar com e4.",
+        "Montar a estrutura com c3 e Nbd2.",
+        "Atacar no flanco do rei."
+      ],
+      "variantes": [
+        { "nome": "Montagem tipica", "eco": "D05", "lances": "1.d4 d5 2.Nf3 Nf6 3.e3 e6 4.Bd3 c5 5.c3 Nc6 6.Nbd2", "nota": "Preparando e4." }
+      ]
+    },
+    {
+      "id": "blackmar-diemer",
+      "nome": "Gambito Blackmar-Diemer",
+      "nomeEn": "Blackmar-Diemer Gambit",
+      "eco": "D00",
+      "categoria": "fechadas",
+      "lances": "1.d4 d5 2.e4 dxe4 3.Nc3 Nf6 4.f3",
+      "dificuldade": 2,
+      "estilo": "tatico",
+      "resumo": "Gambito de peao com ataque rapido ao rei. Arma de surpresa em partidas rapidas.",
+      "ideias": [
+        "Sacrificar um peao por desenvolvimento e iniciativa.",
+        "Abrir a coluna f e atacar o roque.",
+        "Criar problemas praticos ao adversario."
+      ],
+      "variantes": []
+    },
+    {
+      "id": "india-do-rei",
+      "nome": "Defesa Indiana do Rei",
+      "nomeEn": "King's Indian Defence",
+      "eco": "E60-E99",
+      "categoria": "indianas",
+      "lances": "1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6",
+      "dificuldade": 3,
+      "estilo": "dinamico",
+      "resumo": "As pretas permitem um grande centro branco e depois o atacam. Um favorito de jogadores agressivos.",
+      "ideias": [
+        "Fianquetar o bispo e rocar curto.",
+        "Atacar o centro com ...e5 ou ...c5.",
+        "Lancar um ataque de peoes no flanco do rei."
+      ],
+      "variantes": [
+        { "nome": "Variante Classica", "eco": "E91-E99", "lances": "1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.Nf3 O-O 6.Be2 e5", "nota": "A linha principal." },
+        { "nome": "Ataque Samisch", "eco": "E80-E89", "lances": "1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.f3", "nota": "As brancas constroem um grande centro." },
+        { "nome": "Ataque dos Quatro Peoes", "eco": "E76-E79", "lances": "1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.f4", "nota": "Muito agressivo." }
+      ]
+    },
+    {
+      "id": "nimzo-indiana",
+      "nome": "Defesa Nimzo-Indiana",
+      "nomeEn": "Nimzo-Indian Defence",
+      "eco": "E20-E59",
+      "categoria": "indianas",
+      "lances": "1.d4 Nf6 2.c4 e6 3.Nc3 Bb4",
+      "dificuldade": 3,
+      "estilo": "posicional",
+      "resumo": "Uma das defesas mais respeitadas. As pretas cravam o cavalo de c3 para controlar a casa e4 e dobrar os peoes brancos.",
+      "ideias": [
+        "Controlar a casa e4 com a cravada.",
+        "Trocar o bispo por cavalo e dobrar os peoes brancos.",
+        "Jogar com flexibilidade e solidez."
+      ],
+      "variantes": [
+        { "nome": "Variante Rubinstein", "eco": "E40-E59", "lances": "1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.e3 O-O 5.Bd3 d5 6.Nf3 c5 7.O-O", "nota": "A linha mais popular." },
+        { "nome": "Variante Classica", "eco": "E32-E39", "lances": "1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.Qc2", "nota": "Evita os peoes dobrados." }
+      ]
+    },
+    {
+      "id": "india-da-dama",
+      "nome": "Defesa Indiana da Dama",
+      "nomeEn": "Queen's Indian Defence",
+      "eco": "E12-E19",
+      "categoria": "indianas",
+      "lances": "1.d4 Nf6 2.c4 e6 3.Nf3 b6",
+      "dificuldade": 2,
+      "estilo": "posicional",
+      "resumo": "As pretas controlam a casa e4 com o bispo fianquetado em b7. Defesa muito solida.",
+      "ideias": [
+        "Fianquetar o bispo de dama.",
+        "Controlar e4 sem se comprometer.",
+        "Jogo de manobras."
+      ],
+      "variantes": [
+        { "nome": "Linha principal", "eco": "E15", "lances": "1.d4 Nf6 2.c4 e6 3.Nf3 b6 4.g3 Bb7 5.Bg2 Be7 6.O-O O-O 7.Nc3 Ne4", "nota": "Posicao classica e equilibrada." }
+      ]
+    },
+    {
+      "id": "catala",
+      "nome": "Abertura Catala",
+      "nomeEn": "Catalan Opening",
+      "eco": "E01-E09",
+      "categoria": "indianas",
+      "lances": "1.d4 Nf6 2.c4 e6 3.g3",
+      "dificuldade": 2,
+      "estilo": "posicional",
+      "resumo": "Mistura Gambito da Dama com fianquetto. O bispo em g2 pressiona a ala da dama durante toda a partida.",
+      "ideias": [
+        "Fianquetar o bispo de rei para pressionar c6 e b7.",
+        "Manter uma pequena mas duradoura vantagem.",
+        "Recuperar o peao de c4 com facilidade."
+      ],
+      "variantes": [
+        { "nome": "Catala Aberta", "eco": "E04-E05", "lances": "1.d4 Nf6 2.c4 e6 3.g3 d5 4.Bg2 Be7 5.Nf3 O-O 6.O-O dxc4", "nota": "As pretas aceitam o peao e as brancas pressionam." }
+      ]
+    },
+    {
+      "id": "grunfeld",
+      "nome": "Defesa Grunfeld",
+      "nomeEn": "Grunfeld Defence",
+      "eco": "D70-D99",
+      "categoria": "indianas",
+      "lances": "1.d4 Nf6 2.c4 g6 3.Nc3 d5",
+      "dificuldade": 3,
+      "estilo": "dinamico",
+      "resumo": "As pretas atacam o centro branco de imediato, deixando as brancas construirem um grande centro para depois destrui-lo.",
+      "ideias": [
+        "Atacar o centro com ...d5 e ...c5.",
+        "Pressionar d4 com o bispo de g7.",
+        "Jogo cheio de teoria e calculo."
+      ],
+      "variantes": [
+        { "nome": "Variante da Troca", "eco": "D85-D89", "lances": "1.d4 Nf6 2.c4 g6 3.Nc3 d5 4.cxd5 Nxd5 5.e4 Nxc3 6.bxc3 Bg7 7.Nf3 c5", "nota": "A linha principal. Grande centro branco contra pressao preta." }
+      ]
+    },
+    {
+      "id": "benoni",
+      "nome": "Defesa Benoni",
+      "nomeEn": "Modern Benoni",
+      "eco": "A60-A79",
+      "categoria": "indianas",
+      "lances": "1.d4 Nf6 2.c4 c5 3.d5 e6 4.Nc3 exd5 5.cxd5 d6",
+      "dificuldade": 3,
+      "estilo": "dinamico",
+      "resumo": "As pretas aceitam um desequilibrio de peoes para ganhar contra-ataque no flanco da dama e nas pecas.",
+      "ideias": [
+        "Criar uma maioria de peoes no flanco da dama.",
+        "Contra-atacar com ...b5 ou ...f5.",
+        "Jogar por atividade das pecas."
+      ],
+      "variantes": [
+        { "nome": "Linha principal", "eco": "A67", "lances": "1.d4 Nf6 2.c4 c5 3.d5 e6 4.Nc3 exd5 5.cxd5 d6 6.e4 g6", "nota": "Posicao dinamica e afiada." }
+      ]
+    },
+    {
+      "id": "benko",
+      "nome": "Gambito Benko",
+      "nomeEn": "Benko Gambit",
+      "eco": "A57-A59",
+      "categoria": "indianas",
+      "lances": "1.d4 Nf6 2.c4 c5 3.d5 b5",
+      "dificuldade": 3,
+      "estilo": "dinamico",
+      "resumo": "As pretas sacrificam um peao por pressao duradoura nas colunas a e b.",
+      "ideias": [
+        "Abrir colunas para as torres.",
+        "Pressionar a ala da dama das brancas.",
+        "Compensacao de longo prazo pelo peao."
+      ],
+      "variantes": [
+        { "nome": "Aceito", "eco": "A57", "lances": "1.d4 Nf6 2.c4 c5 3.d5 b5 4.cxb5 a6", "nota": "Linha principal." }
+      ]
+    },
+    {
+      "id": "bogo-indiana",
+      "nome": "Defesa Bogo-Indiana",
+      "nomeEn": "Bogo-Indian Defence",
+      "eco": "E11",
+      "categoria": "indianas",
+      "lances": "1.d4 Nf6 2.c4 e6 3.Nf3 Bb4+",
+      "dificuldade": 1,
+      "estilo": "solido",
+      "resumo": "Alternativa tranquila a Nimzo-Indiana, util quando as brancas evitam 3.Nc3.",
+      "ideias": [
+        "Dar xeque e forcar uma decisao das brancas.",
+        "Trocar o bispo para estragar a estrutura ou simplificar.",
+        "Jogo solido."
+      ],
+      "variantes": []
+    },
+    {
+      "id": "holandesa",
+      "nome": "Defesa Holandesa",
+      "nomeEn": "Dutch Defence",
+      "eco": "A80-A99",
+      "categoria": "indianas",
+      "lances": "1.d4 f5",
+      "dificuldade": 2,
+      "estilo": "dinamico",
+      "resumo": "As pretas controlam a casa e4 com o peao de f5 e lutam por um ataque no flanco do rei.",
+      "ideias": [
+        "Controlar e4 desde o inicio.",
+        "Atacar no flanco do rei.",
+        "Aceitar alguma fragilidade no roque."
+      ],
+      "variantes": [
+        { "nome": "Stonewall", "eco": "A81-A85", "lances": "1.d4 f5 2.g3 Nf6 3.Bg2 e6 4.Nf3 d5", "nota": "Parede de peoes em f5, e6, d5 e c6." },
+        { "nome": "Leningrado", "eco": "A87-A89", "lances": "1.d4 f5 2.g3 Nf6 3.Bg2 g6", "nota": "Fianquetto do bispo, estilo semelhante a Indiana do Rei." }
+      ]
+    },
+    {
+      "id": "budapeste",
+      "nome": "Gambito Budapeste",
+      "nomeEn": "Budapest Gambit",
+      "eco": "A51-A52",
+      "categoria": "indianas",
+      "lances": "1.d4 Nf6 2.c4 e5",
+      "dificuldade": 2,
+      "estilo": "tatico",
+      "resumo": "Contra-gambito surpresa. As pretas sacrificam um peao por atividade imediata.",
+      "ideias": [
+        "Atacar o centro com um sacrificio precoce.",
+        "Recuperar o peao com o cavalo e ganhar tempo.",
+        "Gerar armadilhas taticas."
+      ],
+      "variantes": [
+        { "nome": "Linha principal", "eco": "A52", "lances": "1.d4 Nf6 2.c4 e5 3.dxe5 Ng4", "nota": "As pretas recuperam o peao com atividade." }
+      ]
+    },
+    {
+      "id": "trompowsky",
+      "nome": "Ataque Trompowsky",
+      "nomeEn": "Trompowsky Attack",
+      "eco": "A45",
+      "categoria": "indianas",
+      "lances": "1.d4 Nf6 2.Bg5",
+      "dificuldade": 2,
+      "estilo": "pratico",
+      "resumo": "As brancas tiram as pretas da teoria desde o segundo lance, colocando o bispo para fora cedo.",
+      "ideias": [
+        "Evitar as Indianas teoricas.",
+        "Ameacar dobrar os peoes pretos com Bxf6.",
+        "Criar posicoes desconhecidas para o adversario."
+      ],
+      "variantes": []
+    },
+    {
+      "id": "inglesa",
+      "nome": "Abertura Inglesa",
+      "nomeEn": "English Opening",
+      "eco": "A10-A39",
+      "categoria": "flanco",
+      "lances": "1.c4",
+      "dificuldade": 2,
+      "estilo": "flexivel",
+      "resumo": "Flexivel e rica. As brancas controlam d5 e decidem depois como armar o centro.",
+      "ideias": [
+        "Controlar a casa d5 a distancia.",
+        "Transpor para outras aberturas quando conveniente.",
+        "Fianquetar o bispo de rei."
+      ],
+      "variantes": [
+        { "nome": "Siciliana Invertida", "eco": "A20-A29", "lances": "1.c4 e5 2.Nc3 Nf6 3.Nf3 Nc6", "nota": "Como uma Siciliana com cores trocadas e um tempo a mais." },
+        { "nome": "Variante Simetrica", "eco": "A30-A39", "lances": "1.c4 c5 2.Nf3 Nf6 3.Nc3 Nc6", "nota": "Jogo equilibrado e estrategico." }
+      ]
+    },
+    {
+      "id": "reti",
+      "nome": "Abertura Reti",
+      "nomeEn": "Reti Opening",
+      "eco": "A04-A09",
+      "categoria": "flanco",
+      "lances": "1.Nf3 d5 2.c4",
+      "dificuldade": 2,
+      "estilo": "hipermoderno",
+      "resumo": "As brancas atacam o centro preto a distancia com pecas e peoes de flanco.",
+      "ideias": [
+        "Controlar o centro sem ocupa-lo com peoes.",
+        "Fianquetar bispos.",
+        "Transpor para Gambito da Dama ou Inglesa."
+      ],
+      "variantes": []
+    },
+    {
+      "id": "ataque-indiano-rei",
+      "nome": "Ataque Indiano do Rei",
+      "nomeEn": "King's Indian Attack",
+      "eco": "A07-A08",
+      "categoria": "flanco",
+      "lances": "1.Nf3 d5 2.g3 Nf6 3.Bg2",
+      "dificuldade": 1,
+      "estilo": "sistema",
+      "resumo": "Sistema de montagem das brancas, parecido com a Indiana do Rei com cores invertidas, para atacar o roque.",
+      "ideias": [
+        "Fianquetar o bispo e rocar cedo.",
+        "Avancar e4 no momento certo.",
+        "Atacar no flanco do rei."
+      ],
+      "variantes": []
+    },
+    {
+      "id": "bird",
+      "nome": "Abertura Bird",
+      "nomeEn": "Bird's Opening",
+      "eco": "A02-A03",
+      "categoria": "flanco",
+      "lances": "1.f4",
+      "dificuldade": 2,
+      "estilo": "agressivo",
+      "resumo": "As brancas controlam a casa e5 com o peao de f4, parecido com uma Holandesa invertida.",
+      "ideias": [
+        "Dominar e5.",
+        "Atacar no flanco do rei.",
+        "Montar sistema proprio."
+      ],
+      "variantes": [
+        { "nome": "Linha principal", "eco": "A03", "lances": "1.f4 d5 2.Nf3 Nf6 3.e3", "nota": "Estrutura solida." }
+      ]
+    },
+    {
+      "id": "larsen",
+      "nome": "Abertura Larsen",
+      "nomeEn": "Nimzo-Larsen Attack",
+      "eco": "A01",
+      "categoria": "flanco",
+      "lances": "1.b3",
+      "dificuldade": 2,
+      "estilo": "hipermoderno",
+      "resumo": "As brancas fianquetam o bispo de dama para pressionar a grande diagonal.",
+      "ideias": [
+        "Dominar a diagonal a1-h8.",
+        "Evitar a teoria principal.",
+        "Jogo flexivel."
+      ],
+      "variantes": []
+    },
+    {
+      "id": "grob",
+      "nome": "Ataque Grob",
+      "nomeEn": "Grob's Attack",
+      "eco": "A00",
+      "categoria": "flanco",
+      "lances": "1.g4",
+      "dificuldade": 3,
+      "estilo": "surpresa",
+      "resumo": "Abertura pouco comum e arriscada, usada para surpreender. Enfraquece o roque, mas cria jogo fora da teoria.",
+      "ideias": [
+        "Fianquetar o bispo em g2.",
+        "Criar jogo incomum.",
+        "Funciona melhor como arma de surpresa."
+      ],
+      "variantes": []
+    },
+    {
+      "id": "polonesa",
+      "nome": "Abertura Polonesa (Sokolsky)",
+      "nomeEn": "Polish Opening",
+      "eco": "A00",
+      "categoria": "flanco",
+      "lances": "1.b4",
+      "dificuldade": 3,
+      "estilo": "surpresa",
+      "resumo": "Abertura de flanco que ataca d5 e e5 a distancia e tira o adversario da teoria.",
+      "ideias": [
+        "Controlar o centro a partir do flanco.",
+        "Surpreender o adversario.",
+        "Aceitar alguma fragilidade."
+      ],
+      "variantes": []
+    },
+    {
+      "id": "nimzowitsch",
+      "nome": "Defesa Nimzowitsch",
+      "nomeEn": "Nimzowitsch Defence",
+      "eco": "B00",
+      "categoria": "outras",
+      "lances": "1.e4 Nc6",
+      "dificuldade": 2,
+      "estilo": "hipermoderno",
+      "resumo": "As pretas desenvolvem o cavalo cedo e depois decidem a estrutura de peoes, evitando a teoria.",
+      "ideias": [
+        "Pressionar o centro com pecas.",
+        "Ganhar flexibilidade.",
+        "Surpreender o adversario."
+      ],
+      "variantes": [
+        { "nome": "Linha principal", "eco": "B00", "lances": "1.e4 Nc6 2.d4 d5 3.e5", "nota": "Posicao de avanco." }
+      ]
+    },
+    {
+      "id": "owen",
+      "nome": "Defesa Owen",
+      "nomeEn": "Owen's Defence",
+      "eco": "B00",
+      "categoria": "outras",
+      "lances": "1.e4 b6",
+      "dificuldade": 2,
+      "estilo": "hipermoderno",
+      "resumo": "As pretas fianquetam o bispo de dama e atacam o peao de e4 desde o inicio.",
+      "ideias": [
+        "Controlar a grande diagonal.",
+        "Atacar e4 a distancia.",
+        "Jogo flexivel."
+      ],
+      "variantes": []
+    }
+  ]
+}
